@@ -6,39 +6,35 @@
 
 #include "gpio.h"
 
-int main(int argc, char *argv[])
+void digital_test(void);
+void digital_out_test(void);
+void digital_in_test(void);
+void analog_test(void);
+void alt_func_test(void);
+
+int main(void)
 {
     digital_test();
-    analog_test();
-    alt_func_test();
 }
 
 void digital_test(void)
 {
-    // Out
-    gpio_cfg_t std_out_cfg = {
-        .pin = {GPIOE, 4};
-        .dir = OUTPUT;
-    }
-
-    // In
-    gpio_cfg_t pu_in_cfg = {
-        .pin = {GPIOE, 5};
-        .dir = INPUT;
-        .pull = PULL_UP;
-    }
-    gpio_cfg_t pd_in_cfg = {
-        .pin = {GPIOE, 6};
-        .dir = INPUT;
-        .pull = PULL_DOWN;
-    }
+    digital_out_test();
 }
 
 void digital_out_test(void)
 {
-    // Standard
-    // Open drain
-    // Drive
+    gpio_pin_t pinN1 = {GPION, 1};
+    gpio_config_t std_out_cfg = {
+        .dir = OUTPUT,
+        .is_digital = true
+    };
+    gpio_init(pinN1, std_out_cfg);
+    gpio_write(pinN1, HIGH);
+    for (int i = 0; i < 1000000; i++) {}
+    gpio_write(pinN1, LOW);
+    for (int i = 0; i < 1000000; i++) {}
+    gpio_toggle(pinN1);
 }
 
 void digital_in_test(void)

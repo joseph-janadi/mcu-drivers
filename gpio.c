@@ -7,13 +7,15 @@
 
 #include "gpio.h"
 
-#define NUM_GPIO_PORTS 14
+#define NUM_PORTS (14)
+#define NUM_PINS (7)
+#define GPIO_DATA_OFFSET (0X0)
 
 /* Maps GPIO ports to their system control masks */
 static const struct {
     GPIO_Type *port;
     uint32_t rcgc_mask;
-} gpio_port_map[NUM_GPIO_PORTS] = {
+} gpio_port_map[NUM_PORTS] = {
     {GPIOA, SYSCTL_RCGCGPIO_R0},
     {GPIOB, SYSCTL_RCGCGPIO_R1},
     {GPIOC, SYSCTL_RCGCGPIO_R2},
@@ -28,7 +30,6 @@ static const struct {
     {GPIOM, SYSCTL_RCGCGPIO_R11},
     {GPION, SYSCTL_RCGCGPIO_R12},
     {GPIOP, SYSCTL_RCGCGPIO_R13},
-    {GPIOQ, SYSCTL_RCGCGPIO_R14}
 };
 
 static ret_t clock_enable(GPIO_Type *port);
@@ -63,9 +64,34 @@ ret_t gpio_init(gpio_pin_t pin, gpio_config_t cfg)
     }
 
     // Set drive
-    if (cfg.drive != 2MA) {
+    if (cfg.drive != DRIVE_2MA) {
         CHECK_RET(config_drive(pin, cfg.drive));
     }
+
+    return RET_OK;
+}
+
+ret_t gpio_read(gpio_pin_t pin, gpio_value_t *value)
+{
+    uint32_t read_addr = (uint32_t)pin.port + GPIO_DATA_OFFSET + (BIT2 << pin.pin);
+    uint32_t read_value = *(volatile uint32_t *)read_addr;
+    *value = read_value >> pin.pin;
+
+    return RET_OK;
+}
+
+ret_t gpio_write(gpio_pin_t pin, gpio_value_t value)
+{
+    uint32_t write_addr = (uint32_t)pin.port + GPIO_DATA_OFFSET + (BIT2 << pin.pin);
+    *(volatile uint32_t *)write_addr = (value << pin.pin);
+
+    return RET_OK;
+}
+
+ret_t gpio_toggle(gpio_pin_t pin)
+{
+    uint32_t toggle_addr = (uint32_t)pin.port + GPIO_DATA_OFFSET + (BIT2 << pin.pin);
+    *(volatile uint32_t *)toggle_addr ^= (1U << pin.pin);
 
     return RET_OK;
 }
@@ -75,7 +101,7 @@ static ret_t clock_enable(GPIO_Type *port)
     uint32_t rcgc_mask = 0;
 
     // Find corresponding RCGC mask
-    for (int i = 0; i < NUM_GPIO_PORTS; i++) {
+    for (int i = 0; i < NUM_PORTS; i++) {
         if (port == gpio_port_map[i].port) {
             rcgc_mask = gpio_port_map[i].rcgc_mask;
             SYSCTL->RCGCGPIO |= rcgc_mask;
@@ -167,24 +193,24 @@ static ret_t config_drive(gpio_pin_t pin, gpio_drive_t drive)
 {
     uint32_t bit_mask = (1U << pin.pin);
 
-    if (drive == 4MA) {
+    if (drive == DRIVE_4MA) {
         pin.port->DR4R |= bit_mask;
     }
-    else if (drive == 6MA) {
+    else if (drive == DRIVE_6MA) {
         pin.port->PP |= 1;
         pin.port->PC |= 1;
         pin.port->DR8R |= bit_mask;
     }
-    else if (drive == 8MA) {
+    else if (drive == DRIVE_8MA) {
         pin.port->DR8R |= bit_mask;
     }
-    else if (drive == 10MA) {
+    else if (drive == DRIVE_10MA) {
         pin.port->PP |= 1;
         pin.port->PC |= 3;
         pin.port->DR8R |= bit_mask;
         pin.port->DR12R |= bit_mask;
     }
-    else if (drive == 12MA) {
+    else if (drive == DRIVE_12MA) {
         pin.port->PP |= 1;
         pin.port->PC |= 3;
         pin.port->DR4R |= bit_mask;

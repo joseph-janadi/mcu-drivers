@@ -1,10 +1,12 @@
 #ifndef __ERROR_CODES_H__
 #define __ERROR_CODES_H__
 
+#include <stdint.h>
+
 typedef int8_t ret_t;
 
 enum {
-    RET_OKAY = 0,
+    RET_OK = 0,
     RET_INVALID,
     RET_TIMEDOUT
 };
