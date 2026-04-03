@@ -42,13 +42,6 @@
 extern uint32_t __StackTop;
 typedef void( *pFunc )( void );
 
-/* Entry point for the application.                         */
-// Not gcc compatible(?)
-//extern int _mainCRTStartup();
-/* Initialize C runtime                                     */
-extern void __libc_init_array(void);
-// Required for __libc_init_array()
-void _init(void) {}
 /* Entry point for the application                          */
 extern int main(void);
 
@@ -351,13 +344,9 @@ void Reset_Handler(void)
     /* Call system initialization routine */
     SystemInit();
 
-    /* Jump to the main initialization routine. */
-    //_mainCRTStartup();
-    /* Initialize C runtime                     */
-    __libc_init_array();
-
     /* Enter main                               */
     main();
+
     while(1);
 }
 
