@@ -32,10 +32,20 @@ void digital_out_test(void)
     };
     gpio_init(pinN1, std_out_cfg);
 
-    gpio_write(pinN1, HIGH);
+    // Test read and write
+    gpio_value_t val;
+    gpio_read(pinN1, &val);
+    if (val == LOW) {
+        gpio_write(pinN1, HIGH);
+    }
     for (int i = 0; i < 1000000; i++) {}
-    gpio_write(pinN1, LOW);
+    gpio_read(pinN1, &val);
+    if (val == HIGH) {
+        gpio_write(pinN1, LOW);
+    }
     for (int i = 0; i < 1000000; i++) {}
+
+    // Test toggle
     gpio_toggle(pinN1);
     for (int i = 0; i < 1000000; i++) {}
     gpio_toggle(pinN1);
