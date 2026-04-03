@@ -1,6 +1,10 @@
 #ifndef __GPIO_H__
 #define __GPIO_H__
 
+#ifndef HWREG
+#define HWREG(x) (*((volatile uint32_t *)(x)))
+#endif
+
 #include "error_codes.h"
 #include <stdint.h>
 #include <stdbool.h>
