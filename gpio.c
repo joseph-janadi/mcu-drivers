@@ -74,7 +74,7 @@ ret_t gpio_init(gpio_pin_t pin, gpio_config_t cfg)
 ret_t gpio_read(gpio_pin_t pin, gpio_value_t *value)
 {
     uint32_t read_addr = (uint32_t)pin.port + GPIO_DATA_OFFSET + (BIT2 << pin.pin);
-    uint32_t read_value = *(volatile uint32_t *)read_addr;
+    uint32_t read_value = HWREG(read_addr);
     *value = read_value >> pin.pin;
 
     return RET_OK;
@@ -83,7 +83,7 @@ ret_t gpio_read(gpio_pin_t pin, gpio_value_t *value)
 ret_t gpio_write(gpio_pin_t pin, gpio_value_t value)
 {
     uint32_t write_addr = (uint32_t)pin.port + GPIO_DATA_OFFSET + (BIT2 << pin.pin);
-    *(volatile uint32_t *)write_addr = (value << pin.pin);
+    HWREG(write_addr) = (value << pin.pin);
 
     return RET_OK;
 }
@@ -91,7 +91,7 @@ ret_t gpio_write(gpio_pin_t pin, gpio_value_t value)
 ret_t gpio_toggle(gpio_pin_t pin)
 {
     uint32_t toggle_addr = (uint32_t)pin.port + GPIO_DATA_OFFSET + (BIT2 << pin.pin);
-    *(volatile uint32_t *)toggle_addr ^= (1U << pin.pin);
+    HWREG(toggle_addr) ^= (1U << pin.pin);
 
     return RET_OK;
 }
