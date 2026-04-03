@@ -24,15 +24,19 @@ void digital_test(void)
 
 void digital_out_test(void)
 {
+    // Initialize built-in LED pin
     gpio_pin_t pinN1 = {GPION, 1};
     gpio_config_t std_out_cfg = {
         .dir = OUTPUT,
         .is_digital = true
     };
     gpio_init(pinN1, std_out_cfg);
+
     gpio_write(pinN1, HIGH);
     for (int i = 0; i < 1000000; i++) {}
     gpio_write(pinN1, LOW);
+    for (int i = 0; i < 1000000; i++) {}
+    gpio_toggle(pinN1);
     for (int i = 0; i < 1000000; i++) {}
     gpio_toggle(pinN1);
 }
