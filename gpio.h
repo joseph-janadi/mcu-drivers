@@ -5,7 +5,7 @@
 #define HWREG(x) (*((volatile uint32_t *)(x)))
 #endif
 
-#include "error_codes.h"
+#include "return_codes.h"
 #include <stdint.h>
 #include <stdbool.h>
 #include <ti/devices/msp432e4/inc/msp432e401y.h>
