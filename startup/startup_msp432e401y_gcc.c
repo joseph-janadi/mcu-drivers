@@ -334,7 +334,7 @@ void Reset_Handler(void)
         *pui32Dest++ = *pui32Src++;
     }
     //
-    // Zero initialize the bss segment
+    // Zero initialize the bss segment in SRAM
     //
     for(pui32Dest = &__bss_start__; pui32Dest < &__bss_end__; )
     {

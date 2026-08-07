@@ -3,27 +3,30 @@ GDB = arm-none-eabi-gdb
 CFLAGS = -Wall -Wextra -Werror \
 		 -mcpu=cortex-m4 -mthumb \
 		 -D__MSP432E401Y__ \
-		 -I/home/joseph/ti/simplelink_msp432e4_sdk_4_20_00_12/source \
-		 -I/home/joseph/ti/simplelink_msp432e4_sdk_4_20_00_12/source/third_party/CMSIS/Include
+		 -Iinclude \
+		 -Ivendor \
+		 -Ivendor/third_party/CMSIS/Include
 DEBUG ?= 0
 ifeq ($(DEBUG), 1)
 	CFLAGS += -g -O0
 else
 	CFLAGS += -O3
 endif
-LDFLAGS = -T msp432e401y.lds \
+LDFLAGS = -T linker/msp432e401y.lds \
+		 -mcpu=cortex-m4 -mthumb \
 		 -nostartfiles
-SRCS = $(wildcard *.c)
-OBJS = $(SRCS:.c=.o)
-TARGET = program.elf
-
+SRCS = $(shell find src startup -name '*.c')
+OBJS = $(SRCS:%.c=build/%.o)
+TARGET = bin/program.elf
 
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
+	mkdir -p $(dir $@)
 	$(CC) $(LDFLAGS) $^ -o $@
 
-%.o: %.c
+build/%.o: %.c
+	mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 openocd:
@@ -39,4 +42,4 @@ flash:
 		-c "program $(TARGET) verify reset exit"
 
 clean:
-	rm -f $(OBJS) $(TARGET)
+	rm -rf build/* bin/*

@@ -5,10 +5,16 @@
 #define HWREG(x) (*((volatile uint32_t *)(x)))
 #endif
 
-#include "return_codes.h"
 #include <stdint.h>
 #include <stdbool.h>
-#include <ti/devices/msp432e4/inc/msp432e401y.h>
+#include "ti/devices/msp432e4/inc/msp432e401y.h"
+#include "error.h"
+
+/* Pin identifier */
+typedef struct gpio_pin {
+    GPIO_Type *port;
+    uint8_t pin;
+} gpio_pin_t;
 
 /* Pin direction */
 typedef enum gpio_dir {
@@ -33,21 +39,15 @@ typedef enum gpio_drive {
     DRIVE_12MA
 } gpio_drive_t;
 
-/* Pin identifier */
-typedef struct gpio_pin {
-    GPIO_Type *port;
-    uint8_t pin;
-} gpio_pin_t;
-
 /* Pin configuration */
 typedef struct gpio_config {
     gpio_dir_t dir;
     bool is_digital;
-    bool is_open_drain;
-    gpio_pull_t pull;
-    gpio_drive_t drive;
     bool is_analog;
     uint8_t alt_func;
+    gpio_pull_t pull;
+    bool open_drain;
+    gpio_drive_t drive;
 } gpio_config_t;
 
 /* Pin value */
@@ -61,38 +61,31 @@ typedef enum gpio_value {
  * 
  * @param[in] pin Pin to initialize
  * @param[in] cfg Pin configuration settings
- *
- * @return Error return code
  */
-ret_t gpio_init(gpio_pin_t pin, gpio_config_t cfg);
+void gpio_init(gpio_pin_t pin, gpio_config_t cfg);
 
 /*
  * @brief Reads pin value
  *
  * @param[in] pin Pin to read value of
- * @param[out] value Pin value
  *
- * @return Error return code
+ * @return LOW=0 or HIGH=1
  */
-ret_t gpio_read(gpio_pin_t pin, gpio_value_t *value);
+gpio_value_t gpio_read(gpio_pin_t pin);
 
 /*
  * @brief Writes pin value
  *
- * @param[in] Pin to write value to
+ * @param[in] pin Pin to write value to
  * @param[in] value Value to write (HIGH or LOW)
- *
- * @return Error return code
  */
-ret_t gpio_write(gpio_pin_t pin, gpio_value_t value);
+void gpio_write(gpio_pin_t pin, gpio_value_t value);
 
 /*
  * @brief Toggles a pin's value
  *
  * @param pin Pin to toggle the value of
- *
- * @return Error return code
  */
-ret_t gpio_toggle(gpio_pin_t pin);
+void gpio_toggle(gpio_pin_t pin);
 
 #endif // __GPIO_H__
