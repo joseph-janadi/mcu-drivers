@@ -17,7 +17,9 @@ LDFLAGS = -T linker/msp432e401y.lds \
 		 -nostartfiles
 SRCS = $(shell find src startup -name '*.c')
 OBJS = $(SRCS:%.c=build/%.o)
-TARGET = bin/program.elf
+TARGET = build/program.elf
+
+.PHONY: all
 
 all: $(TARGET)
 
@@ -42,4 +44,4 @@ flash:
 		-c "program $(TARGET) verify reset exit"
 
 clean:
-	rm -rf build/* bin/*
+	rm -rf build/*

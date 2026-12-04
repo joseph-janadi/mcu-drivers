@@ -5,7 +5,6 @@
  */
 
 #include "drivers/timer.h"
-#include "error.h"
 
 #define NUM_TIMERS (8)
 
@@ -42,7 +41,8 @@ void timer_init(TIMER0_Type *timer, timer_config_mode_t cfg, timer_mode_t mode)
     else if (cfg == MODE_16_BIT) {
     }
     else {
-        fatal_error(ERR_TIMER_MODE);
+        //fatal_error(ERR_TIMER_MODE);
+        ;
     }
 
     // Configure duration mode
@@ -69,7 +69,8 @@ static void clock_enable(TIMER0_Type *timer)
     }
     // Invalid port
     if (rcgc_mask == 0) {
-        fatal_error(ERR_TIMER_CLK_ENABLE);
+        //fatal_error(ERR_TIMER_CLK_ENABLE);
+        ;
     }
 
     // Wait until port ready
@@ -81,7 +82,8 @@ static void clock_enable(TIMER0_Type *timer)
         }
         count--;
         if (count == 0) {
-            fatal_error(ERR_TIMER_CLK_READY);
+            //fatal_error(ERR_TIMER_CLK_READY);
+            ;
         }
     }
 }
