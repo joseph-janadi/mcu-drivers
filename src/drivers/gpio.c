@@ -50,8 +50,10 @@ gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config)
             break;
     }
 
-    // Configure pin interrupt
-    gpio_hal_config_interrupt(pin, config.use_interrupt, config.interrupt_config);
+    // Configure pin interrupt if dir is input
+    if (config.dir == GPIO_DIR_INPUT) {
+        gpio_hal_config_interrupt(pin, config.use_interrupt, config.interrupt_config);
+    }
 
     return GPIO_OK;
 }
