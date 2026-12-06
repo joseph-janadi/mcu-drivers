@@ -47,17 +47,6 @@ typedef enum {
     GPIO_MODE_ANALOG
 } gpio_mode_t;
 
-typedef enum {
-    GPIO_INTERRUPT_DETECT_LEVEL,
-    GPIO_INTERRUPT_DETECT_EDGE
-} gpio_interrupt_sense_t;
-
-typedef enum {
-    GPIO_INTERRUPT_DETECT_LOW_FALLING,
-    GPIO_INTERRUPT_DETECT_HIGH_RISING,
-    GPIO_INTERRUPT_DETECT_BOTH_EDGES
-} gpio_interrupt_event_t;
-
 /* Pin interrupt configuration */
 typedef enum {
     GPIO_INTERRUPT_DETECT_LOW,
@@ -117,7 +106,7 @@ gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config);
  *
  * @return GPIO_LOW=0 or GPIO_HIGH=1
  */
-gpio_value_t gpio_read(gpio_pin_t pin);
+gpio_status_t gpio_read(gpio_pin_t pin, gpio_value_t *value);
 
 /*
  * @brief Writes pin value
@@ -125,13 +114,13 @@ gpio_value_t gpio_read(gpio_pin_t pin);
  * @param[in] pin Pin to write value to
  * @param[in] value Value to write (HIGH or LOW)
  */
-void gpio_write(gpio_pin_t pin, gpio_value_t value);
+gpio_status_t gpio_write(gpio_pin_t pin, gpio_value_t value);
 
 /*
  * @brief Toggles a pin's value
  *
  * @param[in] pin Pin to toggle
  */
-void gpio_toggle(gpio_pin_t pin);
+gpio_status_t gpio_toggle(gpio_pin_t pin);
 
 #endif // __GPIO_H__
