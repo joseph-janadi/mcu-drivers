@@ -10,7 +10,7 @@ void tearDown(void)
 {
 }
 
-void test_gpio_init_should_return_ok_when_config_output(void)
+void test_gpio_init_digital_out_returns_ok(void)
 {
     gpio_status_t status;
     gpio_pin_t pin = { .port = GPIOE, .idx = 4 };
@@ -24,13 +24,17 @@ void test_gpio_init_should_return_ok_when_config_output(void)
         .use_interrupt = false
     };
 
-    validate_ExpectAndReturn(pin, config, GPIO_OK);
-    clock_enable_ExpectAndReturn(pin.port, GPIO_OK);
-    set_dir_Expect(pin, config.dir);
-    config_alt_func_Expect(pin, config.use_alt_func, config.alt_func);
-    set_drive_Expect(pin, config.drive, config.use_slew_rate_control);
-    config_digital_Expect(pin, config.pull, config.use_open_drain);
-    config_interrupt_Expect(pin, config.use_interrupt, config.interrupt_config);
+    gpio_hal_port_is_valid_ExpectAndReturn(pin.port, true);
+    gpio_hal_idx_is_valid_ExpectAndReturn(pin.idx, true);
+    gpio_hal_clock_enable_Expect(pin.port);
+    for (int i = 0; i < 10; i++) {
+        gpio_hal_clock_is_ready_ExpectAndReturn(pin.port, false);
+    }
+    gpio_hal_clock_is_ready_ExpectAndReturn(pin.port, true);
+    gpio_hal_set_dir_Expect(pin, config.dir);
+    gpio_hal_config_alt_func_Expect(pin, config.use_alt_func, config.alt_func);
+    gpio_hal_set_drive_Expect(pin, config.drive, config.use_slew_rate_control);
+    gpio_hal_config_digital_Expect(pin, config.pull, config.use_open_drain);
 
     status = gpio_init(pin, config);
 
