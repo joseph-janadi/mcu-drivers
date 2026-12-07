@@ -1,17 +1,20 @@
-#ifndef __GPIO_PRIVATE_H__
-#define __GPIO_PRIVATE_H__
+#ifndef __GPIO_HAL_H__
+#define __GPIO_HAL_H__
 
-#include "drivers/gpio.h"
+#include "drivers/gpio/gpio_types.h"
 
-bool gpio_hal_port_is_valid(GPIO_Type *port);
+#include <stdint.h>
+#include <stdbool.h>
+
+bool gpio_hal_port_is_valid(gpio_port_t port);
 
 bool gpio_hal_idx_is_valid(uint8_t idx);
 
 bool gpio_hal_alt_func_is_valid(gpio_alt_func_t alt_func);
 
-void gpio_hal_clock_enable(GPIO_Type *port);
+void gpio_hal_clock_enable(gpio_port_t port);
 
-bool gpio_hal_clock_is_ready(GPIO_Type *port);
+bool gpio_hal_clock_is_ready(gpio_port_t port);
 
 void gpio_hal_set_dir(gpio_pin_t pin, gpio_dir_t dir);
 
@@ -34,4 +37,4 @@ void gpio_hal_write(gpio_pin_t pin, gpio_value_t value);
 
 void gpio_hal_toggle(gpio_pin_t pin);
 
-#endif //__GPIO_PRIVATE_H__
+#endif //__GPIO_HAL_H__

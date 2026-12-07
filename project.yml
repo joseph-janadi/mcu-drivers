@@ -19,7 +19,7 @@
   :use_backtrace: :simple        # options are :none, :simple, or :gdb
 
   # tweak the way ceedling handles automatic tasks
-  :build_root: build
+  :build_root: build/test
   :test_file_prefix: test_
   :default_tasks:
     - test:all
@@ -104,9 +104,13 @@
     - -:test/support
   :source:
     - src/**
+    - drivers/**
   :include:
+    - .
     - include/** # In simple projects, this entry often duplicates :source
-    - vendor/**
+    - drivers/**
+    - vendor/
+    - vendor/third_party/CMSIS/Include
   :support:
     - test/support
   :libraries: []

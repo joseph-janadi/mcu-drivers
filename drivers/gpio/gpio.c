@@ -5,14 +5,16 @@
  *
  */
 
-#include "drivers/gpio.h"
-#include "drivers/gpio_hal.h"
+#include "drivers/gpio/gpio.h"
+#include "drivers/gpio/gpio_hal.h"
+
+#include <stdint.h>
 
 #define GPIO_CLK_TIMEOUT_COUNT 1000000U
 
 static gpio_status_t validate_pin(gpio_pin_t pin);
 static gpio_status_t validate(gpio_pin_t pin, gpio_config_t config);
-static gpio_status_t clock_enable(GPIO_Type *port);
+static gpio_status_t clock_enable(gpio_port_t port);
 
 /* PUBLIC FUNCTIONS */
 gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config)
@@ -122,7 +124,7 @@ static gpio_status_t validate(gpio_pin_t pin, gpio_config_t config)
     return GPIO_OK;
 }
 
-static gpio_status_t clock_enable(GPIO_Type *port)
+static gpio_status_t clock_enable(gpio_port_t port)
 {
     gpio_hal_clock_enable(port);
 

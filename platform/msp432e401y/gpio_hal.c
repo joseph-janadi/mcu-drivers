@@ -1,4 +1,10 @@
-#include "drivers/gpio_hal.h"
+#include "drivers/gpio/gpio_hal.h"
+
+#include "ti/devices/msp432e4/inc/msp432e401y.h"
+
+#ifndef HWREG
+#define HWREG(x) (*((volatile uint32_t *)(x)))
+#endif
 
 #define NUM_PORTS           14
 #define NUM_PIN_IDXS        8
@@ -6,38 +12,35 @@
 #define ALT_FUNC_MAX        0xFU
 #define PCTL_FIELD_WIDTH    4
 
-/* Maps GPIO ports to their system control masks */
+/* Maps gpio_port_t to GPIO_Type and their system control masks */
 static const struct {
     GPIO_Type *port;
     uint32_t mask;
 } port_mask_map[NUM_PORTS] = {
-    {GPIOA, SYSCTL_RCGCGPIO_R0},
-    {GPIOB, SYSCTL_RCGCGPIO_R1},
-    {GPIOC, SYSCTL_RCGCGPIO_R2},
-    {GPIOD, SYSCTL_RCGCGPIO_R3},
-    {GPIOE, SYSCTL_RCGCGPIO_R4},
-    {GPIOF, SYSCTL_RCGCGPIO_R5},
-    {GPIOG, SYSCTL_RCGCGPIO_R6},
-    {GPIOH, SYSCTL_RCGCGPIO_R7},
-    {GPIOJ, SYSCTL_RCGCGPIO_R8},
-    {GPIOK, SYSCTL_RCGCGPIO_R9},
-    {GPIOL, SYSCTL_RCGCGPIO_R10},
-    {GPIOM, SYSCTL_RCGCGPIO_R11},
-    {GPION, SYSCTL_RCGCGPIO_R12},
-    {GPIOP, SYSCTL_RCGCGPIO_R13},
+    [GPIO_PORTA] = {GPIOA, SYSCTL_RCGCGPIO_R0},
+    [GPIO_PORTB] = {GPIOB, SYSCTL_RCGCGPIO_R1},
+    [GPIO_PORTC] = {GPIOC, SYSCTL_RCGCGPIO_R2},
+    [GPIO_PORTD] = {GPIOD, SYSCTL_RCGCGPIO_R3},
+    [GPIO_PORTE] = {GPIOE, SYSCTL_RCGCGPIO_R4},
+    [GPIO_PORTF] = {GPIOF, SYSCTL_RCGCGPIO_R5},
+    [GPIO_PORTG] = {GPIOG, SYSCTL_RCGCGPIO_R6},
+    [GPIO_PORTH] = {GPIOH, SYSCTL_RCGCGPIO_R7},
+    [GPIO_PORTJ] = {GPIOJ, SYSCTL_RCGCGPIO_R8},
+    [GPIO_PORTK] = {GPIOK, SYSCTL_RCGCGPIO_R9},
+    [GPIO_PORTL] = {GPIOL, SYSCTL_RCGCGPIO_R10},
+    [GPIO_PORTM] = {GPIOM, SYSCTL_RCGCGPIO_R11},
+    [GPIO_PORTN] = {GPION, SYSCTL_RCGCGPIO_R12},
+    [GPIO_PORTP] = {GPIOP, SYSCTL_RCGCGPIO_R13},
+    [GPIO_PORTQ] = {GPIOQ, SYSCTL_RCGCGPIO_R14},
 };
 
-static uint32_t port_to_mask(GPIO_Type *port);
 static uint32_t data_mask_addr(gpio_pin_t pin);
 
 /* PUBLIC FUNCTIONS */
-bool gpio_hal_port_is_valid(GPIO_Type *port)
+bool gpio_hal_port_is_valid(gpio_port_t port)
 {
-    for (int i = 0; i < NUM_PORTS; i++) {
-        if (port == port_mask_map[i].port) {
-            return true;
-        }
-    }
+    if (port_mask_map[port].port)
+        return true;
 
     return false;
 }
@@ -55,18 +58,17 @@ bool gpio_hal_alt_func_is_valid(gpio_alt_func_t alt_func)
     return true;
 }
 
-void gpio_hal_clock_enable(GPIO_Type *port)
+void gpio_hal_clock_enable(gpio_port_t port)
 {
-    uint32_t port_mask = port_to_mask(port);
-
-    SYSCTL->RCGCGPIO |= port_mask;
+    SYSCTL->RCGCGPIO |= port_mask_map[port].mask;
 }
 
-bool gpio_hal_clock_is_ready(GPIO_Type *port)
+bool gpio_hal_clock_is_ready(gpio_port_t port)
 {
-    uint32_t port_mask = port_to_mask(port);
+    if (SYSCTL->PRGPIO & port_mask_map[port].mask)
+        return true;
 
-    return SYSCTL->PRGPIO & port_mask ? true : false;
+    return false;
 }
 
 void gpio_hal_set_dir(gpio_pin_t pin, gpio_dir_t dir)
@@ -258,20 +260,6 @@ void gpio_hal_toggle(gpio_pin_t pin)
 }
 
 /* PRIVATE FUNCTIONS */
-static uint32_t port_to_mask(GPIO_Type *port)
-{
-    uint32_t port_mask = 0;
-
-    for (int i = 0; i < NUM_PORTS; i++) {
-        if (port == port_mask_map[i].port) {
-            port_mask = port_mask_map[i].mask;
-            break;
-        }
-    }
-
-    return port_mask;
-}
-
 static uint32_t data_mask_addr(gpio_pin_t pin)
 {
     /*

@@ -13,7 +13,7 @@ void tearDown(void)
 void test_gpio_init_digital_out_returns_ok(void)
 {
     gpio_status_t status;
-    gpio_pin_t pin = { .port = GPIOE, .idx = 4 };
+    gpio_pin_t pin = { .port = GPIO_PORTE, .idx = 4 };
     gpio_config_t config = {
         .dir = GPIO_DIR_OUTPUT,
         .use_alt_func = false,
