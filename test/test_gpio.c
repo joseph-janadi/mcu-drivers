@@ -2,6 +2,8 @@
 #include "mcu_drivers/gpio/gpio.h"
 #include "mcu_drivers/gpio/mock_gpio_hal.h"
 
+TEST_SOURCE_FILE("src/gpio/gpio.c")
+
 void setUp(void)
 {
 }
@@ -33,8 +35,11 @@ void test_gpio_init_digital_out_returns_ok(void)
     gpio_hal_clock_is_ready_ExpectAndReturn(pin.port, true);
     gpio_hal_set_dir_Expect(pin, config.dir);
     gpio_hal_config_alt_func_Expect(pin, config.use_alt_func, config.alt_func);
-    gpio_hal_set_drive_Expect(pin, config.drive, config.use_slew_rate_control);
-    gpio_hal_config_digital_Expect(pin, config.pull, config.use_open_drain);
+    gpio_hal_set_drive_Expect(pin, config.drive);
+    gpio_hal_set_pull_Expect(pin, config.pull);
+    gpio_hal_set_open_drain_Expect(pin, config.use_open_drain);
+    gpio_hal_set_slew_rate_Expect(pin, config.use_slew_rate_control);
+    gpio_hal_config_digital_Expect(pin);
 
     status = gpio_init(pin, config);
 

@@ -21,10 +21,15 @@ void gpio_hal_set_dir(gpio_pin_t pin, gpio_dir_t dir);
 void gpio_hal_config_alt_func(gpio_pin_t pin, bool use_alt_func,
         gpio_alt_func_t alt_func);
 
-void gpio_hal_set_drive(gpio_pin_t pin, gpio_drive_t drive,
-        bool use_slew_rate_control);
+void gpio_hal_set_drive(gpio_pin_t pin, gpio_drive_t drive);
 
-void gpio_hal_config_digital(gpio_pin_t pin, gpio_pull_t pull, bool use_open_drain);
+void gpio_hal_set_pull(gpio_pin_t pin, gpio_pull_t pull);
+
+void gpio_hal_set_open_drain(gpio_pin_t pin, bool use_open_drain);
+
+void gpio_hal_set_slew_rate(gpio_pin_t pin, bool use_slew_rate_control);
+
+void gpio_hal_config_digital(gpio_pin_t pin);
 
 void gpio_hal_config_analog(gpio_pin_t pin);
 

@@ -1,7 +1,9 @@
+/*** INCLUDES ***/
 #include "drivers/gpio/gpio_hal.h"
 
 #include "ti/devices/msp432e4/inc/msp432e401y.h"
 
+/*** DEFINES ***/
 #ifndef HWREG
 #define HWREG(x) (*((volatile uint32_t *)(x)))
 #endif
@@ -12,7 +14,8 @@
 #define ALT_FUNC_MAX        0xFU
 #define PCTL_FIELD_WIDTH    4
 
-/* Maps gpio_port_t to GPIO_Type and their system control masks */
+/*** PRIVATE DATA ***/
+/* Maps gpio_port_t to GPIO_Type and system control mask */
 static const struct {
     GPIO_Type *port;
     uint32_t mask;
@@ -34,13 +37,15 @@ static const struct {
     [GPIO_PORTQ] = {GPIOQ, SYSCTL_RCGCGPIO_R14},
 };
 
+/*** PRIVATE PROTOTYPES ***/
 static uint32_t data_mask_addr(gpio_pin_t pin);
 
-/* PUBLIC FUNCTIONS */
+/*** PUBLIC FUNCTIONS ***/
 bool gpio_hal_port_is_valid(gpio_port_t port)
 {
-    if (port_mask_map[port].port)
+    if (port_mask_map[port].port) {
         return true;
+    }
 
     return false;
 }
@@ -52,8 +57,9 @@ bool gpio_hal_idx_is_valid(uint8_t idx)
 
 bool gpio_hal_alt_func_is_valid(gpio_alt_func_t alt_func)
 {
-    if (alt_func > ALT_FUNC_MAX)
+    if (alt_func > ALT_FUNC_MAX) {
         return false;
+    }
 
     return true;
 }
@@ -65,22 +71,24 @@ void gpio_hal_clock_enable(gpio_port_t port)
 
 bool gpio_hal_clock_is_ready(gpio_port_t port)
 {
-    if (SYSCTL->PRGPIO & port_mask_map[port].mask)
+    if (SYSCTL->PRGPIO & port_mask_map[port].mask) {
         return true;
+    }
 
     return false;
 }
 
 void gpio_hal_set_dir(gpio_pin_t pin, gpio_dir_t dir)
 {
+    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    uint32_t pin_mask = 1U << pin.idx;
+
     switch (dir) {
         case GPIO_DIR_INPUT:
-            pin.port->DIR &= ~(1U << pin.idx);
+            pin_port->DIR &= ~pin_mask;
             break;
         case GPIO_DIR_OUTPUT:
-            pin.port->DIR |= (1U << pin.idx);
-            break;
-        default:
+            pin_port->DIR |= pin_mask;
             break;
     }
 }
@@ -88,153 +96,174 @@ void gpio_hal_set_dir(gpio_pin_t pin, gpio_dir_t dir)
 void gpio_hal_config_alt_func(gpio_pin_t pin, bool use_alt_func,
         gpio_alt_func_t alt_func)
 {
+    GPIO_Type *pin_port = port_mask_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     if (use_alt_func) {
-        pin.port->AFSEL |= pin_mask;
-        pin.port->PCTL |= (alt_func << (PCTL_FIELD_WIDTH * pin.idx));
+        pin_port->AFSEL |= pin_mask;
+        pin_port->PCTL |= (alt_func << (PCTL_FIELD_WIDTH * pin.idx));
     }
     else {
-        pin.port->AFSEL &= ~pin_mask;
+        pin_port->AFSEL &= ~pin_mask;
     }
 }
 
 void gpio_hal_set_drive(gpio_pin_t pin, gpio_drive_t drive,
         bool use_slew_rate_control)
 {
+    GPIO_Type *pin_port = port_mask_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     switch (drive) {
         case GPIO_DRIVE_2MA:
-            pin.port->PC &= ~1U;
-            pin.port->DR2R |= pin_mask;
+            pin_port->PC &= ~1U;
+            pin_port->DR2R |= pin_mask;
             break;
         case GPIO_DRIVE_4MA:
-            pin.port->PC &= ~1U;
-            pin.port->DR4R |= pin_mask;
+            pin_port->PC &= ~1U;
+            pin_port->DR4R |= pin_mask;
             break;
         case GPIO_DRIVE_6MA:
-            pin.port->PP |= 1U;
-            pin.port->PC |= 1U;
-            pin.port->DR8R |= pin_mask;
+            pin_port->PP |= 1U;
+            pin_port->PC |= 1U;
+            pin_port->DR8R |= pin_mask;
             break;
         case GPIO_DRIVE_8MA:
-            pin.port->PC &= ~1U;
-            pin.port->DR8R |= pin_mask;
+            pin_port->PC &= ~1U;
+            pin_port->DR8R |= pin_mask;
             break;
         case GPIO_DRIVE_10MA:
-            pin.port->PP |= 1U;
-            pin.port->PC |= 3U;
-            pin.port->DR8R |= pin_mask;
-            pin.port->DR12R |= pin_mask;
+            pin_port->PP |= 1U;
+            pin_port->PC |= 3U;
+            pin_port->DR8R |= pin_mask;
+            pin_port->DR12R |= pin_mask;
             break;
         case GPIO_DRIVE_12MA:
-            pin.port->PP |= 1U;
-            pin.port->PC |= 3U;
-            pin.port->DR4R |= pin_mask;
-            pin.port->DR8R |= pin_mask;
-            pin.port->DR12R |= pin_mask;
-            break;
-        default:
+            pin_port->PP |= 1U;
+            pin_port->PC |= 3U;
+            pin_port->DR4R |= pin_mask;
+            pin_port->DR8R |= pin_mask;
+            pin_port->DR12R |= pin_mask;
             break;
     }
 
-    // Configure slew rate control
-    // Only available with 8-ma, 10-ma, or 12-ma drive strength
-    if (use_slew_rate_control && drive >= GPIO_DRIVE_8MA) {
-        pin.port->SLR |= pin_mask;
+}
+
+void gpio_hal_set_pull(gpio_pin_t pin, gpio_pull_t pull)
+{
+    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    uint32_t pin_mask = 1U << pin.idx;
+
+    switch (pull) {
+        case GPIO_PULL_NONE:
+            pin_port->PUR &= ~pin_mask;
+            pin_port->PDR &= ~pin_mask;
+            break;
+        case GPIO_PULL_UP:
+            pin_port->PUR |= pin_mask; // Automatically clears PDR
+            break;
+        case GPIO_PULL_DOWN:
+            pin_port->PDR |= pin_mask; // Automatically clears PUR
+            break;
+    }
+}
+
+void gpio_hal_set_open_drain(gpio_pin_t pin, bool use_open_drain)
+{
+    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    uint32_t pin_mask = 1U << pin.idx;
+
+    if (use_open_drain) {
+        pin_port->ODR |= pin_mask;
     }
     else {
-        pin.port->SLR &= ~pin_mask;
+        pin_port->ODR &= ~pin_mask;
+    }
+}
+
+void gpio_hal_set_slew_rate(gpio_pin_t pin, bool use_slew_rate_control)
+{
+    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    uint32_t pin_mask = 1U << pin.idx;
+
+    // Only available with 8-ma, 10-ma, or 12-ma drive strength
+    if (use_slew_rate_control && drive >= GPIO_DRIVE_8MA) {
+        pin_port->SLR |= pin_mask;
+    }
+    else {
+        pin_port->SLR &= ~pin_mask;
     }
 }
 
 void gpio_hal_config_digital(gpio_pin_t pin, gpio_pull_t pull, bool use_open_drain)
 {
+    GPIO_Type *pin_port = port_mask_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     // Disable analog mode, enable digital mode
-    pin.port->AMSEL &= ~pin_mask;
-    pin.port->DEN |= pin_mask;
-
-    // Configure pull
-    switch (pull) {
-        case GPIO_PULL_NONE:
-            pin.port->PUR &= ~pin_mask;
-            pin.port->PDR &= ~pin_mask;
-            break;
-        case GPIO_PULL_UP:
-            pin.port->PUR |= pin_mask; // Automatically clears PDR
-            break;
-        case GPIO_PULL_DOWN:
-            pin.port->PDR |= pin_mask; // Automatically clears PUR
-            break;
-        default:
-            break;
-    }
-
-    // Configure open drain
-    if (use_open_drain) {
-        pin.port->ODR |= pin_mask;
-    }
-    else {
-        pin.port->ODR &= ~pin_mask;
-    }
+    pin_port->AMSEL &= ~pin_mask;
+    pin_port->DEN |= pin_mask;
 }
 
 void gpio_hal_config_analog(gpio_pin_t pin)
 {
+    GPIO_Type *pin_port = port_mask_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
-    // Disable digital mode, enable analog mode
-    pin.port->DEN &= ~pin_mask;
-    pin.port->AMSEL |= pin_mask;
+    // Disable digital-mode settings, enable analog mode
+    pin_port->DEN &= ~pin_mask;
+    pin_port->PUR &= ~pin_mask;
+    pin_port->PDR &= ~pin_mask;
+    pin_port->ODR &= ~pin_mask;
+    pin_port->SLR &= ~pin_mask;
+    pin_port->AMSEL |= pin_mask;
 }
 
 void gpio_hal_config_interrupt(gpio_pin_t pin, bool use_interrupt,
         gpio_interrupt_config_t interrupt_config)
 {
+    GPIO_Type *pin_port = port_mask_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     if (use_interrupt) {
         // Disable pin interrupt before configuring
-        pin.port->IM &= ~pin_mask;
+        pin_port->IM &= ~pin_mask;
 
         switch (interrupt_config) {
             case GPIO_INTERRUPT_DETECT_LOW:
-                pin.port->IS |= pin_mask;
-                pin.port->IEV &= ~pin_mask;
-                pin.port->IBE &= ~pin_mask;
+                pin_port->IS |= pin_mask;
+                pin_port->IEV &= ~pin_mask;
+                pin_port->IBE &= ~pin_mask;
                 break;
             case GPIO_INTERRUPT_DETECT_HIGH:
-                pin.port->IS |= pin_mask;
-                pin.port->IEV |= pin_mask;
-                pin.port->IBE &= ~pin_mask;
+                pin_port->IS |= pin_mask;
+                pin_port->IEV |= pin_mask;
+                pin_port->IBE &= ~pin_mask;
                 break;
             case GPIO_INTERRUPT_DETECT_FALLING:
-                pin.port->IS &= ~pin_mask;
-                pin.port->IEV &= ~pin_mask;
-                pin.port->IBE &= ~pin_mask;
+                pin_port->IS &= ~pin_mask;
+                pin_port->IEV &= ~pin_mask;
+                pin_port->IBE &= ~pin_mask;
                 break;
             case GPIO_INTERRUPT_DETECT_RISING:
-                pin.port->IS &= ~pin_mask;
-                pin.port->IEV |= pin_mask;
-                pin.port->IBE &= ~pin_mask;
+                pin_port->IS &= ~pin_mask;
+                pin_port->IEV |= pin_mask;
+                pin_port->IBE &= ~pin_mask;
                 break;
             case GPIO_INTERRUPT_DETECT_BOTH:
-                pin.port->IS &= ~pin_mask;
-                pin.port->IBE |= pin_mask;
+                pin_port->IS &= ~pin_mask;
+                pin_port->IBE |= pin_mask;
                 break;
             default:
                 break;
         }
         
         // Clear any pending interrupts before enabling
-        pin.port->ICR = pin_mask;
-        pin.port->IM |= pin_mask;
+        pin_port->ICR = pin_mask;
+        pin_port->IM |= pin_mask;
     }
     else {
-        pin.port->IM &= ~pin_mask;
+        pin_port->IM &= ~pin_mask;
     }
 }
 
@@ -242,7 +271,7 @@ gpio_value_t gpio_hal_read(gpio_pin_t pin)
 {
     uint32_t read_addr = data_mask_addr(pin);
 
-    return (HWREG(read_addr) == 0) ? GPIO_LOW : GPIO_HIGH;
+    return HWREG(read_addr) ? GPIO_HIGH : GPIO_LOW;
 }
 
 void gpio_hal_write(gpio_pin_t pin, gpio_value_t value)
@@ -259,15 +288,17 @@ void gpio_hal_toggle(gpio_pin_t pin)
     HWREG(toggle_addr) ^= (1U << pin.idx);
 }
 
-/* PRIVATE FUNCTIONS */
+/*** PRIVATE FUNCTIONS ***/
+/*
+ * Sum the following to get the bit mask address:
+ *      - The port's base address
+ *      - The offset of the GPIODATA register
+ *      - BIT2 shifted left by the pin number (bits [9:2] of the address bus is
+ *      used as a mask)
+ */
 static uint32_t data_mask_addr(gpio_pin_t pin)
 {
-    /*
-     * Sum the following to get the bit mask address:
-     *      - The port's base address
-     *      - The offset of the GPIODATA register
-     *      - BIT2 shifted left by the pin number (bits [9:2] of the address bus is
-     *      used as a mask)
-     */
-    return (uint32_t)pin.port + GPIO_DATA_OFFSET + (BIT2 << pin.idx);
+    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+
+    return (uint32_t)pin_port + GPIO_DATA_OFFSET + (BIT2 << pin.idx);
 }

@@ -89,13 +89,20 @@ typedef struct {
 /* GPIO error return status values */
 typedef enum {
     GPIO_OK = 0,
+
+    /* Invalid argument */
     GPIO_ERR_PORT,
     GPIO_ERR_PIN,
     GPIO_ERR_DIR,
-    GPIO_ERR_MODE,
     GPIO_ERR_ALT_FUNC,
-    GPIO_ERR_PULL,
     GPIO_ERR_DRIVE,
+    GPIO_ERR_PULL,
+    GPIO_ERR_MODE,
+
+    /* Invalid combination of config arguments */
+    GPIO_ERR_CONFLICT,
+
+    /* Runtime */
     GPIO_ERR_TIMEOUT
 } gpio_status_t;
 

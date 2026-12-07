@@ -5,18 +5,22 @@
  *
  */
 
+/*** INCLUDES ***/
 #include "mcu_drivers/gpio/gpio.h"
+
 #include "mcu_drivers/gpio/gpio_hal.h"
 
 #include <stdint.h>
 
+/*** DEFINES ***/
 #define GPIO_CLK_TIMEOUT_COUNT 1000000U
 
+/***  PRIVATE PROTOTYPES ***/
 static gpio_status_t validate_pin(gpio_pin_t pin);
 static gpio_status_t validate(gpio_pin_t pin, gpio_config_t config);
 static gpio_status_t clock_enable(gpio_port_t port);
 
-/* PUBLIC FUNCTIONS */
+/*** PUBLIC FUNCTIONS ***/
 gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config)
 {
     gpio_status_t status;
@@ -40,12 +44,15 @@ gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config)
     gpio_hal_config_alt_func(pin, config.use_alt_func, config.alt_func);
 
     // Set drive strength
-    gpio_hal_set_drive(pin, config.drive, config.use_slew_rate_control);
+    gpio_hal_set_drive(pin, config.drive);
 
     // Configure pin function as digital or analog
     switch (config.mode) {
         case GPIO_MODE_DIGITAL:
-            gpio_hal_config_digital(pin, config.pull, config.use_open_drain);
+            gpio_hal_set_pull(pin, config.pull);
+            gpio_hal_set_open_drain(pin, config.use_open_drain);
+            gpio_hal_set_slew_rate(pin, config.use_slew_rate_control);
+            gpio_hal_config_digital(pin);
             break;
         case GPIO_MODE_ANALOG:
             gpio_hal_config_analog(pin);
@@ -93,13 +100,15 @@ gpio_status_t gpio_toggle(gpio_pin_t pin)
     return GPIO_OK;
 }
 
-/* PRIVATE FUNCTIONS */
+/*** PRIVATE FUNCTIONS ***/
 static gpio_status_t validate_pin(gpio_pin_t pin)
 {
-    if (!gpio_hal_port_is_valid(pin.port))
+    if (!gpio_hal_port_is_valid(pin.port)) {
         return GPIO_ERR_PORT;
-    if (!gpio_hal_idx_is_valid(pin.idx))
+    }
+    if (!gpio_hal_idx_is_valid(pin.idx)) {
         return GPIO_ERR_PIN;
+    }
 
     return GPIO_OK;
 }
@@ -107,19 +116,31 @@ static gpio_status_t validate_pin(gpio_pin_t pin)
 static gpio_status_t validate(gpio_pin_t pin, gpio_config_t config)
 {
     gpio_status_t status = validate_pin(pin);
-    if (status != GPIO_OK)
+    if (status != GPIO_OK) {
         return status;
-    if (config.dir != GPIO_DIR_INPUT && config.dir != GPIO_DIR_OUTPUT)
+    }
+    if (config.dir != GPIO_DIR_INPUT && config.dir != GPIO_DIR_OUTPUT) {
         return GPIO_ERR_DIR;
-    if (config.mode != GPIO_MODE_DIGITAL && config.mode != GPIO_MODE_ANALOG)
-        return GPIO_ERR_MODE;
-    if (config.use_alt_func && !gpio_hal_alt_func_is_valid(config.alt_func))
+    }
+    if (config.use_alt_func && !gpio_hal_alt_func_is_valid(config.alt_func)) {
         return GPIO_ERR_ALT_FUNC;
-    if (config.pull != GPIO_PULL_NONE && config.pull != GPIO_PULL_UP &&
-            config.pull != GPIO_PULL_DOWN)
-        return GPIO_ERR_PULL;
-    if (config.drive > GPIO_DRIVE_12MA)
+    }
+    if (config.drive > GPIO_DRIVE_12MA) {
         return GPIO_ERR_DRIVE;
+    }
+    if (config.pull != GPIO_PULL_NONE && config.pull != GPIO_PULL_UP &&
+            config.pull != GPIO_PULL_DOWN) {
+        return GPIO_ERR_PULL;
+    }
+    if (config.use_open_drain && config.mode != GPIO_MODE_DIGITAL) {
+        return GPIO_ERR_CONFLICT;
+    }
+    if (config.mode == GPIO_MODE_ANALOG && config.pull != GPIO_PULL_NONE) {
+        return GPIO_ERR_CONFLICT;
+    }
+    if (config.mode != GPIO_MODE_DIGITAL && config.mode != GPIO_MODE_ANALOG) {
+        return GPIO_ERR_MODE;
+    }
 
     return GPIO_OK;
 }
