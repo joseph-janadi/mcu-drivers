@@ -1,6 +1,6 @@
 #include "unity.h"
-#include "gpio.h"
-#include "mock_gpio_hal.h"
+#include "mcu_drivers/gpio/gpio.h"
+#include "mcu_drivers/gpio/mock_gpio_hal.h"
 
 void setUp(void)
 {

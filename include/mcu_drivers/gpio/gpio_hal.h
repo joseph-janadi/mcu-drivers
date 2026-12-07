@@ -1,7 +1,7 @@
 #ifndef __GPIO_HAL_H__
 #define __GPIO_HAL_H__
 
-#include "drivers/gpio/gpio_types.h"
+#include "mcu_drivers/gpio/gpio_types.h"
 
 #include <stdint.h>
 #include <stdbool.h>

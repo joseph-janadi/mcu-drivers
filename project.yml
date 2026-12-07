@@ -104,11 +104,8 @@
     - -:test/support
   :source:
     - src/**
-    - drivers/**
   :include:
-    - .
-    - include/** # In simple projects, this entry often duplicates :source
-    - drivers/**
+    - include/**
     - vendor/
     - vendor/third_party/CMSIS/Include
   :support:

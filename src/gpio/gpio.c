@@ -5,8 +5,8 @@
  *
  */
 
-#include "drivers/gpio/gpio.h"
-#include "drivers/gpio/gpio_hal.h"
+#include "mcu_drivers/gpio/gpio.h"
+#include "mcu_drivers/gpio/gpio_hal.h"
 
 #include <stdint.h>
 

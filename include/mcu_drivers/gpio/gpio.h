@@ -1,7 +1,7 @@
 #ifndef __GPIO_H__
 #define __GPIO_H__
 
-#include "drivers/gpio/gpio_types.h"
+#include "mcu_drivers/gpio/gpio_types.h"
 
 /*
  * @brief Initializes a GPIO pin
