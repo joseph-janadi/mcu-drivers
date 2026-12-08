@@ -51,7 +51,8 @@ gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config)
         case GPIO_MODE_DIGITAL:
             gpio_hal_set_pull(pin, config.pull);
             gpio_hal_set_open_drain(pin, config.use_open_drain);
-            gpio_hal_set_slew_rate(pin, config.use_slew_rate_control);
+            gpio_hal_set_slew_rate(pin, config.use_slew_rate_control,
+                    config.drive);
             gpio_hal_config_digital(pin);
             break;
         case GPIO_MODE_ANALOG:
@@ -59,10 +60,8 @@ gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config)
             break;
     }
 
-    // Configure pin interrupt if dir is input
-    if (config.dir == GPIO_DIR_INPUT) {
-        gpio_hal_config_interrupt(pin, config.use_interrupt, config.interrupt_config);
-    }
+    // Configure interrupt
+    gpio_hal_config_interrupt(pin, config.use_interrupt, config.interrupt_config);
 
     return GPIO_OK;
 }
@@ -140,6 +139,9 @@ static gpio_status_t validate(gpio_pin_t pin, gpio_config_t config)
     }
     if (config.mode != GPIO_MODE_DIGITAL && config.mode != GPIO_MODE_ANALOG) {
         return GPIO_ERR_MODE;
+    }
+    if (config.use_interrupt && config.dir == GPIO_DIR_OUTPUT) {
+        return GPIO_ERR_CONFLICT;
     }
 
     return GPIO_OK;

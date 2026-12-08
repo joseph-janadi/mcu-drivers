@@ -1,5 +1,5 @@
 /*** INCLUDES ***/
-#include "drivers/gpio/gpio_hal.h"
+#include "mcu_drivers/gpio/gpio_hal.h"
 
 #include "ti/devices/msp432e4/inc/msp432e401y.h"
 
@@ -19,7 +19,7 @@
 static const struct {
     GPIO_Type *port;
     uint32_t mask;
-} port_mask_map[NUM_PORTS] = {
+} port_mask_map[] = {
     [GPIO_PORTA] = {GPIOA, SYSCTL_RCGCGPIO_R0},
     [GPIO_PORTB] = {GPIOB, SYSCTL_RCGCGPIO_R1},
     [GPIO_PORTC] = {GPIOC, SYSCTL_RCGCGPIO_R2},
@@ -108,8 +108,7 @@ void gpio_hal_config_alt_func(gpio_pin_t pin, bool use_alt_func,
     }
 }
 
-void gpio_hal_set_drive(gpio_pin_t pin, gpio_drive_t drive,
-        bool use_slew_rate_control)
+void gpio_hal_set_drive(gpio_pin_t pin, gpio_drive_t drive)
 {
     GPIO_Type *pin_port = port_mask_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
@@ -146,7 +145,6 @@ void gpio_hal_set_drive(gpio_pin_t pin, gpio_drive_t drive,
             pin_port->DR12R |= pin_mask;
             break;
     }
-
 }
 
 void gpio_hal_set_pull(gpio_pin_t pin, gpio_pull_t pull)
@@ -181,7 +179,8 @@ void gpio_hal_set_open_drain(gpio_pin_t pin, bool use_open_drain)
     }
 }
 
-void gpio_hal_set_slew_rate(gpio_pin_t pin, bool use_slew_rate_control)
+void gpio_hal_set_slew_rate(gpio_pin_t pin, bool use_slew_rate_control,
+        gpio_drive_t drive)
 {
     GPIO_Type *pin_port = port_mask_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
@@ -195,7 +194,7 @@ void gpio_hal_set_slew_rate(gpio_pin_t pin, bool use_slew_rate_control)
     }
 }
 
-void gpio_hal_config_digital(gpio_pin_t pin, gpio_pull_t pull, bool use_open_drain)
+void gpio_hal_config_digital(gpio_pin_t pin)
 {
     GPIO_Type *pin_port = port_mask_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
