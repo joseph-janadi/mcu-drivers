@@ -3,7 +3,7 @@
 
 int main(void)
 {
-    // Configure pin N1 as digital out
+    // Configure pin N1 (built-in LED) as digital out
     gpio_pin_t led_pin = {GPIO_PORTN, 1};
     gpio_config_t led_config = {
         .dir = GPIO_DIR_OUTPUT,
@@ -24,4 +24,6 @@ int main(void)
         gpio_write(led_pin, GPIO_LOW);
         for (count = 1000000; count > 0; count--) {}
     }
+
+    return 0;
 }

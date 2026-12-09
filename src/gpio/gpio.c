@@ -69,8 +69,9 @@ gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config)
 gpio_status_t gpio_read(gpio_pin_t pin, gpio_value_t *value)
 {
     gpio_status_t status = validate_pin(pin);
-    if (status != GPIO_OK)
+    if (status != GPIO_OK) {
         return status;
+    }
 
     *value = gpio_hal_read(pin);
 
@@ -80,8 +81,9 @@ gpio_status_t gpio_read(gpio_pin_t pin, gpio_value_t *value)
 gpio_status_t gpio_write(gpio_pin_t pin, gpio_value_t value)
 {
     gpio_status_t status = validate_pin(pin);
-    if (status != GPIO_OK)
+    if (status != GPIO_OK) {
         return status;
+    }
 
     gpio_hal_write(pin, value);
 
@@ -91,8 +93,9 @@ gpio_status_t gpio_write(gpio_pin_t pin, gpio_value_t value)
 gpio_status_t gpio_toggle(gpio_pin_t pin)
 {
     gpio_status_t status = validate_pin(pin);
-    if (status != GPIO_OK)
+    if (status != GPIO_OK) {
         return status;
+    }
 
     gpio_hal_toggle(pin);
 

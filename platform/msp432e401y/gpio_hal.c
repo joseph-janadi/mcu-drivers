@@ -229,27 +229,27 @@ void gpio_hal_config_interrupt(gpio_pin_t pin, bool use_interrupt,
         pin_port->IM &= ~pin_mask;
 
         switch (interrupt_config) {
-            case GPIO_INTERRUPT_DETECT_LOW:
+            case GPIO_INTERRUPT_LOW:
                 pin_port->IS |= pin_mask;
                 pin_port->IEV &= ~pin_mask;
                 pin_port->IBE &= ~pin_mask;
                 break;
-            case GPIO_INTERRUPT_DETECT_HIGH:
+            case GPIO_INTERRUPT_HIGH:
                 pin_port->IS |= pin_mask;
                 pin_port->IEV |= pin_mask;
                 pin_port->IBE &= ~pin_mask;
                 break;
-            case GPIO_INTERRUPT_DETECT_FALLING:
+            case GPIO_INTERRUPT_FALLING:
                 pin_port->IS &= ~pin_mask;
                 pin_port->IEV &= ~pin_mask;
                 pin_port->IBE &= ~pin_mask;
                 break;
-            case GPIO_INTERRUPT_DETECT_RISING:
+            case GPIO_INTERRUPT_RISING:
                 pin_port->IS &= ~pin_mask;
                 pin_port->IEV |= pin_mask;
                 pin_port->IBE &= ~pin_mask;
                 break;
-            case GPIO_INTERRUPT_DETECT_BOTH:
+            case GPIO_INTERRUPT_BOTH:
                 pin_port->IS &= ~pin_mask;
                 pin_port->IBE |= pin_mask;
                 break;

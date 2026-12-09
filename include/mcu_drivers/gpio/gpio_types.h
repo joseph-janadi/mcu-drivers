@@ -65,11 +65,11 @@ typedef enum {
 
 /* Pin interrupt configuration */
 typedef enum {
-    GPIO_INTERRUPT_DETECT_LOW,
-    GPIO_INTERRUPT_DETECT_HIGH,
-    GPIO_INTERRUPT_DETECT_FALLING,
-    GPIO_INTERRUPT_DETECT_RISING,
-    GPIO_INTERRUPT_DETECT_BOTH
+    GPIO_INTERRUPT_LOW,
+    GPIO_INTERRUPT_HIGH,
+    GPIO_INTERRUPT_FALLING,
+    GPIO_INTERRUPT_RISING,
+    GPIO_INTERRUPT_BOTH
 } gpio_interrupt_config_t;
 
 /* Pin configuration */
