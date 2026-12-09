@@ -12,10 +12,10 @@ ifeq ($(DEBUG), 1)
 else
 	CFLAGS += -O3
 endif
-LDFLAGS = -T linker/msp432e401y.lds \
+LDFLAGS = -T platform/msp432e401y/linker/msp432e401y.lds \
 		 -mcpu=cortex-m4 -mthumb \
 		 -nostartfiles
-SRCS = $(shell find src startup -name '*.c')
+SRCS = $(shell find examples src platform -name '*.c')
 OBJS = $(SRCS:%.c=build/%.o)
 TARGET = build/program.elf
 

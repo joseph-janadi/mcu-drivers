@@ -7,7 +7,7 @@ target_include_directories(mcu_drivers
 if(PLATFORM STREQUAL "msp432e401y")
     target_link_libraries(mcu_drivers
         PRIVATE msp_hal
-        PUBLIC  msp_link_opts
+        PUBLIC  msp_opts
     )
 else()
     message(FATAL_ERROR "Unsupported PLATFORM: ${PLATFORM}")

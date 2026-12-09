@@ -4,7 +4,7 @@
  * Timer initialization and configuration
  */
 
-#include "drivers/timer.h"
+#include "mcu_drivers/timer/timer.h"
 
 #define NUM_TIMERS (8)
 
