@@ -19,7 +19,7 @@
 /***  PRIVATE PROTOTYPES ***/
 static gpio_status_t validate_pin(gpio_pin_t pin);
 static gpio_status_t validate(gpio_pin_t pin, gpio_config_t config);
-static gpio_status_t clock_enable(gpio_port_t port);
+static gpio_status_t port_enable(gpio_port_t port);
 
 /*** PUBLIC FUNCTIONS ***/
 gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config)
@@ -33,7 +33,7 @@ gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config)
     }
 
     // Enable clock to port
-    status = clock_enable(pin.port);
+    status = port_enable(pin.port);
     if (status != GPIO_OK) {
         return status;
     }
@@ -159,14 +159,14 @@ static gpio_status_t validate(gpio_pin_t pin, gpio_config_t config)
     return GPIO_OK;
 }
 
-static gpio_status_t clock_enable(gpio_port_t port)
+static gpio_status_t port_enable(gpio_port_t port)
 {
-    gpio_hal_clock_enable(port);
+    gpio_hal_port_enable(port);
 
     // Wait until port is ready
     // TODO: Replace counter with timer
     uint32_t count = GPIO_CLK_TIMEOUT_COUNT;
-    while (!gpio_hal_clock_is_ready(port)) {
+    while (!gpio_hal_port_is_ready(port)) {
         count--;
         if (count == 0) {
             return GPIO_ERR_TIMEOUT;

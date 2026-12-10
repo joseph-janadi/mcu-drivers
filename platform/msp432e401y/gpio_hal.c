@@ -64,12 +64,12 @@ bool gpio_hal_alt_func_is_valid(gpio_alt_func_t alt_func)
     return true;
 }
 
-void gpio_hal_clock_enable(gpio_port_t port)
+void gpio_hal_port_enable(gpio_port_t port)
 {
     SYSCTL->RCGCGPIO |= port_mask_map[port].mask;
 }
 
-bool gpio_hal_clock_is_ready(gpio_port_t port)
+bool gpio_hal_port_is_ready(gpio_port_t port)
 {
     if (SYSCTL->PRGPIO & port_mask_map[port].mask) {
         return true;

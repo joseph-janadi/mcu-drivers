@@ -12,9 +12,9 @@ bool gpio_hal_idx_is_valid(uint8_t idx);
 
 bool gpio_hal_alt_func_is_valid(gpio_alt_func_t alt_func);
 
-void gpio_hal_clock_enable(gpio_port_t port);
+void gpio_hal_port_enable(gpio_port_t port);
 
-bool gpio_hal_clock_is_ready(gpio_port_t port);
+bool gpio_hal_port_is_ready(gpio_port_t port);
 
 void gpio_hal_set_dir(gpio_pin_t pin, gpio_dir_t dir);
 
