@@ -103,6 +103,8 @@ typedef enum {
     GPIO_ERR_CONFLICT,
 
     /* Runtime */
+    GPIO_ERR_VALUE,
+    GPIO_ERR_NULL_PTR,
     GPIO_ERR_TIMEOUT
 } gpio_status_t;
 

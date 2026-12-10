@@ -10,6 +10,7 @@
 
 #include "mcu_drivers/gpio/gpio_hal.h"
 
+#include <stddef.h>
 #include <stdint.h>
 
 /*** DEFINES ***/
@@ -73,6 +74,10 @@ gpio_status_t gpio_read(gpio_pin_t pin, gpio_value_t *value)
         return status;
     }
 
+    if (value == NULL) {
+        return GPIO_ERR_NULL_PTR;
+    }
+
     *value = gpio_hal_read(pin);
 
     return GPIO_OK;
@@ -83,6 +88,10 @@ gpio_status_t gpio_write(gpio_pin_t pin, gpio_value_t value)
     gpio_status_t status = validate_pin(pin);
     if (status != GPIO_OK) {
         return status;
+    }
+
+    if (value != GPIO_LOW && value != GPIO_HIGH) {
+        return GPIO_ERR_VALUE;
     }
 
     gpio_hal_write(pin, value);
