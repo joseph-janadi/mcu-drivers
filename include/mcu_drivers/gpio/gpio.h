@@ -1,39 +1,68 @@
+/** @file gpio.h
+ *  @brief A GPIO driver for ARM Cortex-M MCUs.
+ */
+
 #ifndef __GPIO_H__
 #define __GPIO_H__
 
 #include "mcu_drivers/gpio/gpio_types.h"
 
-/*
- * @brief Initializes a GPIO pin
- * 
- * @param[in] pin Pin to initialize
- * @param[in] cfg Pin configuration settings
+/**
+ * @brief Initializes a GPIO pin.
  *
- * @return GPIO return status value
+ * Enables the clock to the pin's port and fully configures the pin according
+ * to config. If pin was already configured, it is completely reconfigured.
+ * 
+ * @param[in] pin Pin to initialize.
+ * @param[in] config Pin configuration values.
+ *
+ * @return See @ref gpio_status_t
  */
 gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config);
 
-/*
- * @brief Reads pin value
+/**
+ * @brief Reads the current logic level of a pin.
  *
- * @param[in] pin Pin to read value of
+ * @pre gpio_init() has been called for @p pin.
  *
- * @return GPIO_LOW=0 or GPIO_HIGH=1
+ * @param[in] pin Pin to read.
+ * @param[out] value Receives the pin's current logic level.
+ *                   Must not be NULL. Unchanged on error.
+ *
+ * @retval GPIO_OK              @p value has been set to the pin's current logic
+ *                              level.
+ * @retval GPIO_ERR_PORT        pin.port is invalid.
+ * @retval GPIO_ERR_PIN         pin.idx is invalid.
+ * @retval GPIO_ERR_NULL_PTR    @p value is NULL.
  */
 gpio_status_t gpio_read(gpio_pin_t pin, gpio_value_t *value);
 
-/*
- * @brief Writes pin value
+/**
+ * @brief Writes a pin's logic level.
  *
- * @param[in] pin Pin to write value to
- * @param[in] value Value to write (HIGH or LOW)
+ * @pre gpio_init() has been called for @p pin.
+ *
+ * @param[in] pin Pin to write.
+ * @param[in] value Value to write (GPIO_HIGH or GPIO_LOW).
+ *
+ * @retval GPIO_OK              The logic level of @p pin has been set to
+ *                              @p value.
+ * @retval GPIO_ERR_PORT        pin.port is invalid.
+ * @retval GPIO_ERR_PIN         pin.idx is invalid.
+ * @retval GPIO_ERR_VALUE       @p value is not GPIO_HIGH or GPIO_LOW.
  */
 gpio_status_t gpio_write(gpio_pin_t pin, gpio_value_t value);
 
-/*
- * @brief Toggles a pin's value
+/**
+ * @brief Toggles a pin's logic level.
  *
- * @param[in] pin Pin to toggle
+ * @pre gpio_init() has been called for @p pin.
+ *
+ * @param[in] pin Pin to toggle.
+ *
+ * @retval GPIO_OK              The logic level of @p pin has been toggled.
+ * @retval GPIO_ERR_PORT        pin.port is invalid.
+ * @retval GPIO_ERR_PIN         pin.idx is invalid.
  */
 gpio_status_t gpio_toggle(gpio_pin_t pin);
 
