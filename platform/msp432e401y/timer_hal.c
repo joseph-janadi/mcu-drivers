@@ -8,6 +8,23 @@
 
 /*** DEFINES ***/
 #define NUM_MODULES 8
+#define MAX_22_BIT_VAL  0x3FFFFFUL
+#define MAX_16_BIT_VAL  0xFFFFUL
+
+/*** PRIVATE DATA ***/
+static TIMER0_Type * const module_map[NUM_MODULES] = {
+    TIMER0,
+    TIMER1,
+    TIMER2,
+    TIMER3,
+    TIMER4,
+    TIMER5,
+    TIMER6,
+    TIMER7
+};
+
+/*** PRIVATE PROTOTYPES ***/
+void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config);
 
 /*** PUBLIC FUNCTIONS ***/
 bool timer_hal_module_is_valid(timer_module_t module)
@@ -21,7 +38,7 @@ bool timer_hal_module_is_valid(timer_module_t module)
 
 bool timer_hal_timer_is_valid(timer_t timer)
 {
-    if (timer != TIMER_A && timer != TIMER_B && timer != TIMER_BOTH) {
+    if (timer != TIMER_A && timer != TIMER_B && timer != TIMER_CONCATENATED) {
         return false;
     }
 
@@ -36,4 +53,111 @@ void timer_hal_module_enable(timer_module_t module)
 bool timer_hal_module_is_ready(timer_module_t module)
 {
     return (SYSCTL->PRTIMER & (1U << module)) != 0U;
+}
+
+void timer_hal_timer_disable(timer_id_t timer_id)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+
+    switch (timer_id.timer) {
+        case TIMER_A:
+            module->CTL &= ~(TIMER_CTL_TAEN);
+            break;
+        case TIMER_B:
+            module->CTL &= ~(TIMER_CTL_TBEN);
+            break;
+        case TIMER_CONCATENATED:
+            module->CTL &= ~(TIMER_CTL_TAEN);
+            module->CTL &= ~(TIMER_CTL_TBEN);
+            break;
+        default:
+            break;
+    }
+}
+
+void timer_hal_config_mode(timer_id_t timer_id, timer_config_t config)
+{
+    switch (config.mode) {
+        case TIMER_MODE_ONE_SHOT:
+        case TIMER_MODE_PERIODIC:
+            config_mode_one_shot_per(timer_id, config);
+            break;
+        case TIMER_MODE_RTC:
+            break;
+        case TIMER_MODE_EDGE_COUNT:
+            break;
+        case TIMER_MODE_EDGE_TIME:
+            break;
+        case TIMER_MODE_PWM:
+            break;
+        default:
+            break;
+    }
+}
+
+bool timer_hal_count_val_fits(timer_t timer, timer_count_val_t count_val)
+{
+    if (count_val > MAX_22_BIT_VAL && timer != TIMER_CONCATENATED) {
+        return false;
+    }
+
+    return true;
+}
+
+/*** PRIVATE FUNCTIONS ***/
+void config_timer_a(timer_id_t timer_id, timer_config_t config)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+    uint32_t reg = module->TAMR;
+
+    module->TAMR &= ~(TIMER_TAMR_TAMR_M | TIMER_TAMR_TACDIR);
+
+    switch (config.mode) {
+        case TIMER_MODE_ONE_SHOT:
+            reg |= TIMER_TAMR_TAMR_1_SHOT;
+            break;
+        case TIMER_MODE_PERIODIC:
+            reg |= TIMER_TAMR_TAMR_PERIOD;
+            break;
+        default:
+            break;
+    }
+
+    switch (config.count_dir) {
+        case TIMER_COUNT_DIR_UP:
+            reg |= TIMER_TAMR_TACDIR;
+            break;
+        case TIMER_COUNT_DIR_DOWN:
+            break;
+        default:
+            break;
+    }
+
+    module->TAMR = reg;
+}
+
+void config_timer_b(timer_id_t timer_id, timer_config_t config)
+{
+}
+
+void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+
+    switch (timer_id.timer) {
+        case TIMER_A:
+            module->CFG = TIMER_CFG_16_BIT;
+            config_timer_a(timer_id, config);
+            break;
+        case TIMER_B:
+            module->CFG = TIMER_CFG_16_BIT;
+            config_timer_b(timer_id, config);
+            break;
+        case TIMER_CONCATENATED:
+            module->CFG = TIMER_CFG_32_BIT_TIMER;
+            config_timer_a(timer_id, config);   // Timer A controls both
+            break;
+        default:
+            break;
+    }
 }

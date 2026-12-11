@@ -12,7 +12,7 @@ typedef uint8_t timer_module_t;
 typedef enum {
     TIMER_A,
     TIMER_B,
-    TIMER_BOTH
+    TIMER_CONCATENATED
 } timer_t;
 
 typedef struct {
@@ -30,21 +30,17 @@ typedef enum {
 } timer_mode_t;
 
 typedef enum {
-    TIMER_USE_INDIVIDUAL,
-    TIMER_USE_CONCATENATED
-} timer_use_t;
-
-typedef enum {
     TIMER_COUNT_DIR_UP,
     TIMER_COUNT_DIR_DOWN
 } timer_count_dir_t;
 
+typedef uint32_t timer_count_val_t;
+
 typedef struct {
-    timer_id_t timer;
+    timer_id_t timer_id;
     timer_mode_t mode;
-    timer_use_t use;
     timer_count_dir_t count_dir;
-    bool use_prescaler;
+    timer_count_val_t count_val;
 } timer_config_t;
 
 typedef enum {
@@ -54,7 +50,6 @@ typedef enum {
     TIMER_ERR_MODULE,
     TIMER_ERR_TIMER,
     TIMER_ERR_MODE,
-    TIMER_ERR_USE,
     TIMER_ERR_COUNT_DIR,
     TIMER_ERR_CONFLICT,
 

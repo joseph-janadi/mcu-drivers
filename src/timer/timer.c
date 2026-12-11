@@ -33,6 +33,12 @@ timer_status_t timer_init(timer_id_t timer_id, timer_config_t config)
         return status;
     }
 
+    // Disable the timer
+    timer_hal_timer_disable(timer_id);
+
+    // Configure the timer based on its mode
+    timer_hal_config_mode(timer_id, config);
+
     return TIMER_OK;
 }
 
@@ -61,38 +67,21 @@ static timer_status_t validate(timer_id_t timer_id, timer_config_t config)
             config.mode != TIMER_MODE_EDGE_TIME && config.mode != TIMER_MODE_PWM) {
         return TIMER_ERR_MODE;
     }
-    // Use
-    if (config.use != TIMER_USE_INDIVIDUAL && config.use != TIMER_USE_CONCATENATED) {
-        return TIMER_ERR_USE;
-    }
     // Count direction
     if (config.count_dir != TIMER_COUNT_DIR_UP && config.count_dir !=
             TIMER_COUNT_DIR_DOWN) {
         return TIMER_ERR_COUNT_DIR;
     }
-    // Concatenated must use both timers
-    if (config.use == TIMER_USE_CONCATENATED && timer_id.timer != TIMER_BOTH) {
-        return TIMER_ERR_CONFLICT;
-    }
-    // Prescaler cannot be used with both timers
-    if (config.use_prescaler && timer_id.timer == TIMER_BOTH) {
-        return TIMER_ERR_CONFLICT;
-    }
-    // RTC must use concatenated
-    if (config.mode == TIMER_MODE_RTC && config.use != TIMER_USE_CONCATENATED) {
-        return TIMER_ERR_CONFLICT;
-    }
     // RTC must use count dir up
     if (config.mode == TIMER_MODE_RTC && config.count_dir != TIMER_COUNT_DIR_UP) {
         return TIMER_ERR_CONFLICT;
     }
-    // Edge count, edge time, and PWM must use individual
-    if ((config.mode == TIMER_MODE_EDGE_COUNT || config.mode == TIMER_MODE_EDGE_TIME
-            || config.mode == TIMER_MODE_PWM) && config.use != TIMER_USE_INDIVIDUAL) {
-        return TIMER_ERR_CONFLICT;
-    }
     // PWM must use count dir down
     if (config.mode == TIMER_MODE_PWM && config.count_dir != TIMER_COUNT_DIR_DOWN) {
+        return TIMER_ERR_CONFLICT;
+    }
+    // Count val and timer must be compatible
+    if (!timer_hal_count_val_fits(timer_id.timer, config.count_val)) {
         return TIMER_ERR_CONFLICT;
     }
 
