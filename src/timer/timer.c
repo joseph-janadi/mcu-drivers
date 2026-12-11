@@ -1,96 +1,116 @@
-/*
- * @file timer.c
- *
- * Timer initialization and configuration
+/** @file timer.c
  */
 
+/*** INCLUDES ***/
 #include "mcu_drivers/timer/timer.h"
 
-#define NUM_TIMERS (8)
+#include "mcu_drivers/timer/timer_hal.h"
 
-/* Maps timer modules to their system control masks */
-static const struct {
-    TIMER0_Type *timer;
-    uint32_t rcgc_mask;
-} timer_module_map[NUM_TIMERS] = {
-    {TIMER0, SYSCTL_RCGCTIMER_R0},
-    {TIMER1, SYSCTL_RCGCTIMER_R1},
-    {TIMER2, SYSCTL_RCGCTIMER_R2},
-    {TIMER3, SYSCTL_RCGCTIMER_R3},
-    {TIMER4, SYSCTL_RCGCTIMER_R4},
-    {TIMER5, SYSCTL_RCGCTIMER_R5},
-    {TIMER6, SYSCTL_RCGCTIMER_R6},
-    {TIMER7, SYSCTL_RCGCTIMER_R7},
-};
+#include <stdint.h>
 
-static void clock_enable(TIMER0_Type *timer);
-static void config_32_bit_mode(TIMER0_Type *timer);
+/*** DEFINES ***/
+#define TIMER_CLK_TIMEOUT_COUNT 1000000
 
-void timer_init(TIMER0_Type *timer, timer_config_mode_t cfg, timer_mode_t mode)
+/*** PRIVATE PROTOTYPES ***/
+static timer_status_t validate_timer_id(timer_id_t timer_id);
+static timer_status_t validate(timer_id_t timer_id, timer_config_t config);
+static timer_status_t module_enable(timer_module_t module);
+
+/*** PUBLIC FUNCTIONS ***/
+timer_status_t timer_init(timer_id_t timer_id, timer_config_t config)
 {
-    // Enable clock to timer
-    clock_enable(timer);
+    timer_status_t status;
 
-    // Disable timer
-
-    if (cfg == MODE_32_BIT) {
-        config_32_bit_mode(timer);
-    }
-    else if (cfg == MODE_32_BIT_RTC) {
-    }
-    else if (cfg == MODE_16_BIT) {
-    }
-    else {
-        //fatal_error(ERR_TIMER_MODE);
-        ;
+    // Validate timer configuration
+    status = validate(timer_id, config);
+    if (status != TIMER_OK) {
+        return status;
     }
 
-    // Configure duration mode
-    timer->TAMR &= ~(TIMER_TAMR_TAMR_M);
-    if (mode == ONE_SHOT) {
-        timer->TAMR |= TIMER_TAMR_TAMR_1_SHOT;
+    // Enable the clock to the timer module
+    status = module_enable(timer_id.module);
+    if (status != TIMER_OK) {
+        return status;
     }
-    else if (mode == PERIODIC) {
-        timer->TAMR |= TIMER_TAMR_TAMR_PERIOD;
-    }
+
+    return TIMER_OK;
 }
 
-static void clock_enable(TIMER0_Type *timer)
+/*** PRIVATE FUNCTIONS ***/
+static timer_status_t validate_timer_id(timer_id_t timer_id)
 {
-    uint32_t rcgc_mask = 0;
-
-    // Find corresponding RCGC mask
-    for (int i = 0; i < NUM_TIMERS; i++) {
-        if (timer == timer_module_map[i].timer) {
-            rcgc_mask = timer_module_map[i].rcgc_mask;
-            SYSCTL->RCGCTIMER |= rcgc_mask;
-            break;
-        }
+    if (!timer_hal_module_is_valid(timer_id.module)) {
+        return TIMER_ERR_MODULE;
     }
-    // Invalid port
-    if (rcgc_mask == 0) {
-        //fatal_error(ERR_TIMER_CLK_ENABLE);
-        ;
+    if (!timer_hal_timer_is_valid(timer_id.timer)) {
+        return TIMER_ERR_TIMER;
     }
 
-    // Wait until port ready
-    // TODO: Replace with timer
-    uint32_t count = 1000000;
-    while (1) {
-        if (SYSCTL->PRTIMER & rcgc_mask) {
-            break;
-        }
+    return TIMER_OK;
+}
+
+static timer_status_t validate(timer_id_t timer_id, timer_config_t config)
+{
+    timer_status_t status = validate_timer_id(timer_id);
+    if (status != TIMER_OK) {
+        return status;
+    }
+    // Mode
+    if (config.mode != TIMER_MODE_ONE_SHOT && config.mode != TIMER_MODE_PERIODIC &&
+            config.mode != TIMER_MODE_RTC && config.mode != TIMER_MODE_EDGE_COUNT &&
+            config.mode != TIMER_MODE_EDGE_TIME && config.mode != TIMER_MODE_PWM) {
+        return TIMER_ERR_MODE;
+    }
+    // Use
+    if (config.use != TIMER_USE_INDIVIDUAL && config.use != TIMER_USE_CONCATENATED) {
+        return TIMER_ERR_USE;
+    }
+    // Count direction
+    if (config.count_dir != TIMER_COUNT_DIR_UP && config.count_dir !=
+            TIMER_COUNT_DIR_DOWN) {
+        return TIMER_ERR_COUNT_DIR;
+    }
+    // Concatenated must use both timers
+    if (config.use == TIMER_USE_CONCATENATED && timer_id.timer != TIMER_BOTH) {
+        return TIMER_ERR_CONFLICT;
+    }
+    // Prescaler cannot be used with both timers
+    if (config.use_prescaler && timer_id.timer == TIMER_BOTH) {
+        return TIMER_ERR_CONFLICT;
+    }
+    // RTC must use concatenated
+    if (config.mode == TIMER_MODE_RTC && config.use != TIMER_USE_CONCATENATED) {
+        return TIMER_ERR_CONFLICT;
+    }
+    // RTC must use count dir up
+    if (config.mode == TIMER_MODE_RTC && config.count_dir != TIMER_COUNT_DIR_UP) {
+        return TIMER_ERR_CONFLICT;
+    }
+    // Edge count, edge time, and PWM must use individual
+    if ((config.mode == TIMER_MODE_EDGE_COUNT || config.mode == TIMER_MODE_EDGE_TIME
+            || config.mode == TIMER_MODE_PWM) && config.use != TIMER_USE_INDIVIDUAL) {
+        return TIMER_ERR_CONFLICT;
+    }
+    // PWM must use count dir down
+    if (config.mode == TIMER_MODE_PWM && config.count_dir != TIMER_COUNT_DIR_DOWN) {
+        return TIMER_ERR_CONFLICT;
+    }
+
+    return TIMER_OK;
+}
+
+static timer_status_t module_enable(timer_module_t module)
+{
+    timer_hal_module_enable(module);
+
+    // Wait until timer module is ready or timeout
+    volatile uint32_t count = TIMER_CLK_TIMEOUT_COUNT;
+    while (!timer_hal_module_is_ready(module)) {
         count--;
         if (count == 0) {
-            //fatal_error(ERR_TIMER_CLK_READY);
-            ;
+            return TIMER_ERR_TIMEOUT;
         }
     }
-}
 
-static void config_32_bit_mode(TIMER0_Type *timer)
-{
-    // Configure 32-bit mode
-    timer->CFG &= ~(TIMER_CFG_M);
-    timer->CFG |= TIMER_CFG_32_BIT_TIMER;
+    return TIMER_OK;
 }

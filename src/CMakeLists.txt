@@ -1,5 +1,6 @@
 add_library(mcu_drivers
-    gpio/gpio.c)
+    gpio/gpio.c
+    timer/timer.c)
 
 target_include_directories(mcu_drivers
     PUBLIC ${PROJECT_SOURCE_DIR}/include)

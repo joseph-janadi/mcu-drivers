@@ -4,6 +4,7 @@ target_compile_definitions(msp_opts INTERFACE
 target_compile_options(msp_opts INTERFACE
     -Wall
     -Wextra
+    -Werror
     -mcpu=cortex-m4
     -mthumb
 )
