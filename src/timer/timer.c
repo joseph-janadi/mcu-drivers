@@ -39,17 +39,21 @@ timer_status_t timer_init(timer_id_t timer_id, timer_config_t config)
     // Configure the timer based on its mode
     timer_hal_config_mode(timer_id, config);
 
-    return TIMER_OK;
-}
+    if (config.use_interrupt) {
+        timer_hal_interrupt_enable(timer_id);
+    }
 
-void timer_start(timer_id_t timer_id)
-{
-    timer_hal_timer_enable(timer_id);
+    return TIMER_OK;
 }
 
 void timer_set_callback(timer_cb_t timer_cb, void *ctx)
 {
     timer_hal_set_callback(timer_cb, ctx);
+}
+
+void timer_start(timer_id_t timer_id)
+{
+    timer_hal_timer_enable(timer_id);
 }
 
 /*** PRIVATE FUNCTIONS ***/

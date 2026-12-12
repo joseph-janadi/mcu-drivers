@@ -13,7 +13,9 @@ void timer0_cb(void *ctx);
 int main(void)
 {
     // Configure pin N1 (built-in LED) as digital out
-    gpio_pin_t led_pin = {GPIO_PORTN, 1};
+    gpio_pin_t led_pin = {
+        .port = GPIO_PORTN,
+        .idx = 1};
     gpio_config_t led_config = {
         .dir = GPIO_DIR_OUTPUT,
         .use_alt_func = false,
@@ -30,7 +32,9 @@ int main(void)
     }
 
     // Configure timer 0 to interrupt every second
-    timer_id_t led_timer = {0, TIMER_CONCATENATED};
+    timer_id_t led_timer = {
+        .module = 0,
+        .timer = TIMER_CONCATENATED};
     timer_config_t led_timer_config = {
         .mode = TIMER_MODE_PERIODIC,
         .count_dir = TIMER_COUNT_DIR_DOWN,
