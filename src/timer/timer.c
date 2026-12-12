@@ -42,6 +42,16 @@ timer_status_t timer_init(timer_id_t timer_id, timer_config_t config)
     return TIMER_OK;
 }
 
+void timer_start(timer_id_t timer_id)
+{
+    timer_hal_timer_enable(timer_id);
+}
+
+void timer_set_callback(timer_cb_t timer_cb, void *ctx)
+{
+    timer_hal_set_callback(timer_cb, ctx);
+}
+
 /*** PRIVATE FUNCTIONS ***/
 static timer_status_t validate_timer_id(timer_id_t timer_id)
 {
@@ -81,7 +91,7 @@ static timer_status_t validate(timer_id_t timer_id, timer_config_t config)
         return TIMER_ERR_CONFLICT;
     }
     // Count val and timer must be compatible
-    if (!timer_hal_count_val_fits(timer_id.timer, config.count_val)) {
+    if (!timer_hal_count_period_us_fits(timer_id.timer, config.count_period_us)) {
         return TIMER_ERR_CONFLICT;
     }
 

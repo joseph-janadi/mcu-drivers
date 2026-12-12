@@ -5,4 +5,8 @@
 
 timer_status_t timer_init(timer_id_t timer_id, timer_config_t config);
 
+void timer_set_callback(timer_cb_t timer_cb, void *ctx);
+
+void timer_start(timer_id_t timer_id);
+
 #endif // __TIMER_H__

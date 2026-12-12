@@ -34,14 +34,16 @@ typedef enum {
     TIMER_COUNT_DIR_DOWN
 } timer_count_dir_t;
 
-typedef uint32_t timer_count_val_t;
+typedef uint32_t timer_count_period_us_t;
 
 typedef struct {
-    timer_id_t timer_id;
     timer_mode_t mode;
     timer_count_dir_t count_dir;
-    timer_count_val_t count_val;
+    timer_count_period_us_t count_period_us;
+    bool use_interrupt;
 } timer_config_t;
+
+typedef void (*timer_cb_t)(void *ctx);
 
 typedef enum {
     TIMER_OK,

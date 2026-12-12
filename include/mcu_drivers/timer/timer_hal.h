@@ -15,10 +15,15 @@ void timer_hal_module_enable(timer_module_t module);
 
 bool timer_hal_module_is_ready(timer_module_t module);
 
+void timer_hal_timer_enable(timer_id_t timer_id);
+
 void timer_hal_timer_disable(timer_id_t timer_id);
 
 void timer_hal_config_mode(timer_id_t timer_id, timer_config_t config);
 
-bool timer_hal_count_val_fits(timer_t timer, timer_count_val_t count_val);
+bool timer_hal_count_period_us_fits(timer_t timer,
+        timer_count_period_us_t count_period_us);
+
+void timer_hal_set_callback(timer_cb_t timer_cb, void *ctx);
 
 #endif //__TIMER_HAL_H__

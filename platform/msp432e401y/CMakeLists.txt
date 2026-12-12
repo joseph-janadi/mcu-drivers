@@ -18,6 +18,7 @@ target_link_options(msp_opts INTERFACE
 
 add_library(msp_hal
     gpio_hal.c
+    timer_hal.c
     startup/startup_msp432e401y_gcc.c
     startup/system_msp432e401y.c
 )
