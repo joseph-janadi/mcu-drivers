@@ -56,6 +56,11 @@ void timer_start(timer_id_t timer_id)
     timer_hal_timer_enable(timer_id);
 }
 
+uint32_t timer_get_time_val_us(timer_id_t timer_id)
+{
+    return timer_hal_get_time_val_us(timer_id);
+}
+
 /*** PRIVATE FUNCTIONS ***/
 static timer_status_t validate_timer_id(timer_id_t timer_id)
 {

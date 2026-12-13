@@ -45,6 +45,7 @@ static void *timer0a_ctx;
 /*** PRIVATE PROTOTYPES ***/
 void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config);
 uint32_t count_period_us_to_count_val(timer_count_period_us_t time_us);
+uint32_t count_val_to_time_us(uint32_t count_val);
 
 /*** PUBLIC FUNCTIONS ***/
 bool timer_hal_module_is_valid(timer_module_t module)
@@ -165,6 +166,26 @@ void timer_hal_interrupt_enable(timer_id_t timer_id)
     NVIC_EnableIRQ(irq_map[timer_id.module][timer_id.timer]);
 }
 
+uint32_t timer_hal_get_time_val_us(timer_id_t timer_id)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+    uint32_t count_val;
+
+    switch (timer_id.timer) {
+        case TIMER_CONCATENATED:
+        case TIMER_A:
+            count_val = module->TAV;
+            break;
+        case TIMER_B:
+            count_val = module->TBV;
+            break;
+        default:
+            break;
+    }
+
+    return count_val_to_time_us(count_val);
+}
+
 /*** PRIVATE FUNCTIONS ***/
 uint32_t count_period_us_to_count_val(timer_count_period_us_t time_us)
 {
@@ -265,11 +286,16 @@ void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config)
     }
 }
 
+uint32_t count_val_to_time_us(uint32_t count_val)
+{
+    return (uint64_t)count_val * US_PER_SEC / SystemCoreClock;
+}
+
 /*** INTERRUPT HANDLERS ***/
 void TIMER0A_IRQHandler(void)
 {
     if (TIMER0->RIS & TIMER_RIS_TATORIS) {
-        TIMER0->ICR |= TIMER_ICR_TATOCINT;
+        TIMER0->ICR = TIMER_ICR_TATOCINT;
 
         if (timer0a_cb) {
             timer0a_cb(timer0a_ctx);

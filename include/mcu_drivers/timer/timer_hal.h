@@ -28,4 +28,6 @@ void timer_hal_set_callback(timer_cb_t timer_cb, void *ctx);
 
 void timer_hal_interrupt_enable(timer_id_t timer_id);
 
+uint32_t timer_hal_get_time_val_us(timer_id_t timer_id);
+
 #endif //__TIMER_HAL_H__
