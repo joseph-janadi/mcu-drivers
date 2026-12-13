@@ -19,23 +19,27 @@
 static const struct {
     GPIO_Type *port;
     uint32_t mask;
-} port_mask_map[] = {
-    [GPIO_PORTA] = {GPIOA, SYSCTL_RCGCGPIO_R0},
-    [GPIO_PORTB] = {GPIOB, SYSCTL_RCGCGPIO_R1},
-    [GPIO_PORTC] = {GPIOC, SYSCTL_RCGCGPIO_R2},
-    [GPIO_PORTD] = {GPIOD, SYSCTL_RCGCGPIO_R3},
-    [GPIO_PORTE] = {GPIOE, SYSCTL_RCGCGPIO_R4},
-    [GPIO_PORTF] = {GPIOF, SYSCTL_RCGCGPIO_R5},
-    [GPIO_PORTG] = {GPIOG, SYSCTL_RCGCGPIO_R6},
-    [GPIO_PORTH] = {GPIOH, SYSCTL_RCGCGPIO_R7},
-    [GPIO_PORTJ] = {GPIOJ, SYSCTL_RCGCGPIO_R8},
-    [GPIO_PORTK] = {GPIOK, SYSCTL_RCGCGPIO_R9},
-    [GPIO_PORTL] = {GPIOL, SYSCTL_RCGCGPIO_R10},
-    [GPIO_PORTM] = {GPIOM, SYSCTL_RCGCGPIO_R11},
-    [GPIO_PORTN] = {GPION, SYSCTL_RCGCGPIO_R12},
-    [GPIO_PORTP] = {GPIOP, SYSCTL_RCGCGPIO_R13},
-    [GPIO_PORTQ] = {GPIOQ, SYSCTL_RCGCGPIO_R14},
+    IRQn_Type irq;
+} port_map[] = {
+    [GPIO_PORTA] = {GPIOA, SYSCTL_RCGCGPIO_R0, GPIOA_IRQn},
+    [GPIO_PORTB] = {GPIOB, SYSCTL_RCGCGPIO_R1, GPIOB_IRQn},
+    [GPIO_PORTC] = {GPIOC, SYSCTL_RCGCGPIO_R2, GPIOC_IRQn},
+    [GPIO_PORTD] = {GPIOD, SYSCTL_RCGCGPIO_R3, GPIOD_IRQn},
+    [GPIO_PORTE] = {GPIOE, SYSCTL_RCGCGPIO_R4, GPIOE_IRQn},
+    [GPIO_PORTF] = {GPIOF, SYSCTL_RCGCGPIO_R5, GPIOF_IRQn},
+    [GPIO_PORTG] = {GPIOG, SYSCTL_RCGCGPIO_R6, GPIOG_IRQn},
+    [GPIO_PORTH] = {GPIOH, SYSCTL_RCGCGPIO_R7, GPIOH_IRQn},
+    [GPIO_PORTJ] = {GPIOJ, SYSCTL_RCGCGPIO_R8, GPIOJ_IRQn},
+    [GPIO_PORTK] = {GPIOK, SYSCTL_RCGCGPIO_R9, GPIOK_IRQn},
+    [GPIO_PORTL] = {GPIOL, SYSCTL_RCGCGPIO_R10, GPIOL_IRQn},
+    [GPIO_PORTM] = {GPIOM, SYSCTL_RCGCGPIO_R11, GPIOM_IRQn},
+    [GPIO_PORTN] = {GPION, SYSCTL_RCGCGPIO_R12, GPION_IRQn},
+    [GPIO_PORTP] = {GPIOP, SYSCTL_RCGCGPIO_R13, GPIOP0_IRQn},
+    [GPIO_PORTQ] = {GPIOQ, SYSCTL_RCGCGPIO_R14, GPIOQ0_IRQn},
 };
+
+static gpio_cb_t gpioj0_cb;
+static void *gpioj0_ctx;
 
 /*** PRIVATE PROTOTYPES ***/
 static uint32_t data_mask_addr(gpio_pin_t pin);
@@ -43,7 +47,7 @@ static uint32_t data_mask_addr(gpio_pin_t pin);
 /*** PUBLIC FUNCTIONS ***/
 bool gpio_hal_port_is_valid(gpio_port_t port)
 {
-    if (port_mask_map[port].port) {
+    if (port_map[port].port) {
         return true;
     }
 
@@ -66,12 +70,12 @@ bool gpio_hal_alt_func_is_valid(gpio_alt_func_t alt_func)
 
 void gpio_hal_port_enable(gpio_port_t port)
 {
-    SYSCTL->RCGCGPIO |= port_mask_map[port].mask;
+    SYSCTL->RCGCGPIO |= port_map[port].mask;
 }
 
 bool gpio_hal_port_is_ready(gpio_port_t port)
 {
-    if (SYSCTL->PRGPIO & port_mask_map[port].mask) {
+    if (SYSCTL->PRGPIO & port_map[port].mask) {
         return true;
     }
 
@@ -80,7 +84,7 @@ bool gpio_hal_port_is_ready(gpio_port_t port)
 
 void gpio_hal_set_dir(gpio_pin_t pin, gpio_dir_t dir)
 {
-    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    GPIO_Type *pin_port = port_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     switch (dir) {
@@ -96,7 +100,7 @@ void gpio_hal_set_dir(gpio_pin_t pin, gpio_dir_t dir)
 void gpio_hal_config_alt_func(gpio_pin_t pin, bool use_alt_func,
         gpio_alt_func_t alt_func)
 {
-    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    GPIO_Type *pin_port = port_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     if (use_alt_func) {
@@ -110,7 +114,7 @@ void gpio_hal_config_alt_func(gpio_pin_t pin, bool use_alt_func,
 
 void gpio_hal_set_drive(gpio_pin_t pin, gpio_drive_t drive)
 {
-    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    GPIO_Type *pin_port = port_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     switch (drive) {
@@ -149,7 +153,7 @@ void gpio_hal_set_drive(gpio_pin_t pin, gpio_drive_t drive)
 
 void gpio_hal_set_pull(gpio_pin_t pin, gpio_pull_t pull)
 {
-    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    GPIO_Type *pin_port = port_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     switch (pull) {
@@ -168,7 +172,7 @@ void gpio_hal_set_pull(gpio_pin_t pin, gpio_pull_t pull)
 
 void gpio_hal_set_open_drain(gpio_pin_t pin, bool use_open_drain)
 {
-    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    GPIO_Type *pin_port = port_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     if (use_open_drain) {
@@ -182,7 +186,7 @@ void gpio_hal_set_open_drain(gpio_pin_t pin, bool use_open_drain)
 void gpio_hal_set_slew_rate(gpio_pin_t pin, bool use_slew_rate_control,
         gpio_drive_t drive)
 {
-    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    GPIO_Type *pin_port = port_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     // Only available with 8-ma, 10-ma, or 12-ma drive strength
@@ -196,7 +200,7 @@ void gpio_hal_set_slew_rate(gpio_pin_t pin, bool use_slew_rate_control,
 
 void gpio_hal_config_digital(gpio_pin_t pin)
 {
-    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    GPIO_Type *pin_port = port_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     // Disable analog mode, enable digital mode
@@ -206,7 +210,7 @@ void gpio_hal_config_digital(gpio_pin_t pin)
 
 void gpio_hal_config_analog(gpio_pin_t pin)
 {
-    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    GPIO_Type *pin_port = port_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     // Disable digital-mode settings, enable analog mode
@@ -221,7 +225,7 @@ void gpio_hal_config_analog(gpio_pin_t pin)
 void gpio_hal_config_interrupt(gpio_pin_t pin, bool use_interrupt,
         gpio_interrupt_config_t interrupt_config)
 {
-    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    GPIO_Type *pin_port = port_map[pin.port].port;
     uint32_t pin_mask = 1U << pin.idx;
 
     if (use_interrupt) {
@@ -260,10 +264,18 @@ void gpio_hal_config_interrupt(gpio_pin_t pin, bool use_interrupt,
         // Clear any pending interrupts before enabling
         pin_port->ICR = pin_mask;
         pin_port->IM |= pin_mask;
+
+        NVIC_EnableIRQ(port_map[pin.port].irq);
     }
     else {
         pin_port->IM &= ~pin_mask;
     }
+}
+
+void gpio_hal_set_callback(gpio_cb_t gpio_cb, void *ctx)
+{
+    gpioj0_cb = gpio_cb;
+    gpioj0_ctx = ctx;
 }
 
 gpio_value_t gpio_hal_read(gpio_pin_t pin)
@@ -297,7 +309,18 @@ void gpio_hal_toggle(gpio_pin_t pin)
  */
 static uint32_t data_mask_addr(gpio_pin_t pin)
 {
-    GPIO_Type *pin_port = port_mask_map[pin.port].port;
+    GPIO_Type *pin_port = port_map[pin.port].port;
 
     return (uint32_t)pin_port + GPIO_DATA_OFFSET + (BIT2 << pin.idx);
+}
+
+/*** INTERRUPT HANDLERS ***/
+void GPIOJ_IRQHandler(void)
+{
+    if (GPIOJ->RIS & BIT0) {
+        GPIOJ->ICR = BIT0;
+        if (gpioj0_cb) {
+            gpioj0_cb(gpioj0_ctx);
+        }
+    }
 }

@@ -20,6 +20,8 @@
  */
 gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config);
 
+void gpio_set_callback(gpio_cb_t gpio_cb, void *ctx);
+
 /**
  * @brief Reads the current logic level of a pin.
  *

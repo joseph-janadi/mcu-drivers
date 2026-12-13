@@ -114,4 +114,6 @@ typedef enum {
     GPIO_HIGH = 1
 } gpio_value_t;
 
+typedef void (*gpio_cb_t)(void *ctx);
+
 #endif //__GPIO_TYPES_H__

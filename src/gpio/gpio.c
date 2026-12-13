@@ -67,6 +67,11 @@ gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config)
     return GPIO_OK;
 }
 
+void gpio_set_callback(gpio_cb_t gpio_cb, void *ctx)
+{
+    gpio_hal_set_callback(gpio_cb, ctx);
+}
+
 gpio_status_t gpio_read(gpio_pin_t pin, gpio_value_t *value)
 {
     gpio_status_t status = validate_pin(pin);
