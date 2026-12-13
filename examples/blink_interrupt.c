@@ -61,6 +61,5 @@ int main(void)
 void timer0_cb(void *ctx)
 {
     (void)ctx;
-
     led_flag = true;
 }

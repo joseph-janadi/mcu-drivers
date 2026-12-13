@@ -6,3 +6,6 @@ target_link_libraries(blink_interrupt PRIVATE mcu_drivers)
 
 add_executable(button_poll button_poll.c)
 target_link_libraries(button_poll PRIVATE mcu_drivers)
+
+add_executable(button_interrupt button_interrupt.c)
+target_link_libraries(button_interrupt PRIVATE mcu_drivers)
