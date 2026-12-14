@@ -43,9 +43,14 @@ static timer_cb_t timer0a_cb;
 static void *timer0a_ctx;
 
 /*** PRIVATE PROTOTYPES ***/
-void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config);
-uint32_t count_period_us_to_count_val(timer_count_period_us_t time_us);
-uint32_t count_val_to_time_us(uint32_t count_val);
+static void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config);
+static void config_mode_rtc(timer_id_t timer_id, timer_config_t config);
+static void config_interrupt_one_shot_per(timer_id_t timer_id,
+        timer_interrupt_config_t interrupt_config);
+static void config_interrupt_edge_count(timer_id_t timer_id);
+static void config_interrupt_edge_time(timer_id_t timer_id);
+static uint32_t count_period_to_count_val(timer_count_period_t time_us);
+static uint32_t count_val_to_time_us(uint32_t count_val);
 
 /*** PUBLIC FUNCTIONS ***/
 bool timer_hal_module_is_valid(timer_module_t module)
@@ -58,10 +63,10 @@ bool timer_hal_timer_is_valid(timer_t timer)
     return (timer == TIMER_A || timer == TIMER_B || timer == TIMER_CONCATENATED);
 }
 
-bool timer_hal_count_period_us_fits(timer_t timer,
-        timer_count_period_us_t count_period_us)
+bool timer_hal_count_period_fits(timer_t timer,
+        timer_count_period_t count_period)
 {
-    uint32_t count_val = count_period_us_to_count_val(count_period_us);
+    uint32_t count_val = count_period_to_count_val(count_period);
 
     if (count_val > MAX_22_BIT_VAL && timer != TIMER_CONCATENATED) {
         return false;
@@ -85,14 +90,12 @@ void timer_hal_timer_enable(timer_id_t timer_id)
     TIMER0_Type *module = module_map[timer_id.module];
 
     switch (timer_id.timer) {
+        case TIMER_CONCATENATED:
         case TIMER_A:
             module->CTL |= TIMER_CTL_TAEN;
             break;
         case TIMER_B:
             module->CTL |= TIMER_CTL_TBEN;
-            break;
-        case TIMER_CONCATENATED:
-            module->CTL |= TIMER_CTL_TAEN;
             break;
         default:
             break;
@@ -127,6 +130,7 @@ void timer_hal_config_mode(timer_id_t timer_id, timer_config_t config)
             config_mode_one_shot_per(timer_id, config);
             break;
         case TIMER_MODE_RTC:
+            config_mode_rtc(timer_id, config);
             break;
         case TIMER_MODE_EDGE_COUNT:
             break;
@@ -139,31 +143,39 @@ void timer_hal_config_mode(timer_id_t timer_id, timer_config_t config)
     }
 }
 
+void timer_hal_config_interrupt(timer_id_t timer_id, timer_config_t config)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+    
+    if (config.use_interrupt) {
+        switch (config.mode) {
+            case TIMER_MODE_ONE_SHOT:
+            case TIMER_MODE_PERIODIC:
+                config_interrupt_one_shot_per(timer_id, config.interrupt_config);
+                break;
+            case TIMER_MODE_RTC:
+                module->IMR |= TIMER_IMR_RTCIM;
+                break;
+            case TIMER_MODE_EDGE_COUNT:
+                config_interrupt_edge_count(timer_id);
+                break;
+            case TIMER_MODE_EDGE_TIME:
+                config_interrupt_edge_time(timer_id);
+                break;
+            case TIMER_MODE_PWM:
+                break;
+            default:
+                break;
+        }
+    }
+
+    NVIC_EnableIRQ(irq_map[timer_id.module][timer_id.timer]);
+}
+
 void timer_hal_set_callback(timer_cb_t timer_cb, void *ctx)
 {
     timer0a_cb = timer_cb;
     timer0a_ctx = ctx;
-}
-
-void timer_hal_interrupt_enable(timer_id_t timer_id)
-{
-    TIMER0_Type *module = module_map[timer_id.module];
-    
-    switch (timer_id.timer) {
-        case TIMER_A:
-            module->IMR |= TIMER_IMR_TATOIM;
-            break;
-        case TIMER_B:
-            module->IMR |= TIMER_IMR_TBTOIM;
-            break;
-        case TIMER_CONCATENATED:
-            module->IMR |= TIMER_IMR_TATOIM;
-            break;
-        default:
-            break;
-    }
-
-    NVIC_EnableIRQ(irq_map[timer_id.module][timer_id.timer]);
 }
 
 uint32_t timer_hal_get_time_val_us(timer_id_t timer_id)
@@ -187,12 +199,12 @@ uint32_t timer_hal_get_time_val_us(timer_id_t timer_id)
 }
 
 /*** PRIVATE FUNCTIONS ***/
-uint32_t count_period_us_to_count_val(timer_count_period_us_t time_us)
+static uint32_t count_period_to_count_val(timer_count_period_t time_us)
 {
     return (uint64_t)time_us * SystemCoreClock / US_PER_SEC;
 }
 
-void config_timer_a(timer_id_t timer_id, timer_config_t config)
+static void config_timer_a(timer_id_t timer_id, timer_config_t config)
 {
     TIMER0_Type *module = module_map[timer_id.module];
 
@@ -221,10 +233,10 @@ void config_timer_a(timer_id_t timer_id, timer_config_t config)
     module->TAMR = reg;
 
     // Load count value
-    module->TAILR = count_period_us_to_count_val(config.count_period_us);
+    module->TAILR = count_period_to_count_val(config.count_period);
 }
 
-void config_timer_b(timer_id_t timer_id, timer_config_t config)
+static void config_timer_b(timer_id_t timer_id, timer_config_t config)
 {
     TIMER0_Type *module = module_map[timer_id.module];
 
@@ -253,18 +265,10 @@ void config_timer_b(timer_id_t timer_id, timer_config_t config)
     module->TBMR = reg;
 
     // Load count value
-    module->TBILR = count_period_us_to_count_val(config.count_period_us);
-
-    // Enable interrupts
-    if (config.use_interrupt) {
-        module->IMR |= TIMER_IMR_TBTOIM;
-    }
-    else {
-        module->IMR &= ~TIMER_IMR_TBTOIM;
-    }
+    module->TBILR = count_period_to_count_val(config.count_period);
 }
 
-void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config)
+static void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config)
 {
     TIMER0_Type *module = module_map[timer_id.module];
 
@@ -286,7 +290,86 @@ void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config)
     }
 }
 
-uint32_t count_val_to_time_us(uint32_t count_val)
+static void config_mode_rtc(timer_id_t timer_id, timer_config_t config)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+
+    // Clear residual configuration
+    module->TAMR &= ~(0xF);
+
+    // Configure timer for RTC mode
+    module->CFG = TIMER_CFG_32_BIT_RTC;
+
+    // Load match value
+    module->TAMATCHR = config.match_period;
+}
+
+static void config_interrupt_one_shot_per(timer_id_t timer_id,
+        timer_interrupt_config_t interrupt_config)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+
+    if (interrupt_config.use_timeout_interrupt) {
+        switch (timer_id.timer) {
+            case TIMER_CONCATENATED:
+            case TIMER_A:
+                module->IMR |= TIMER_IMR_TATOIM;
+                break;
+            case TIMER_B:
+                module->IMR |= TIMER_IMR_TBTOIM;
+                break;
+            default:
+                break;
+        }
+    }
+    if (interrupt_config.use_match_interrupt) {
+        switch (timer_id.timer) {
+            case TIMER_CONCATENATED:
+            case TIMER_A:
+                module->IMR |= TIMER_IMR_TAMIM;
+                break;
+            case TIMER_B:
+                module->IMR |= TIMER_IMR_TBMIM;
+                break;
+            default:
+                break;
+        }
+    }
+}
+
+static void config_interrupt_edge_count(timer_id_t timer_id)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+
+    switch (timer_id.timer) {
+        case TIMER_A:
+            module->IMR |= TIMER_IMR_CAMIM;
+            break;
+        case TIMER_B:
+            module->IMR |= TIMER_IMR_CBMIM;
+            break;
+        default:
+            break;
+    }
+}
+
+static void config_interrupt_edge_time(timer_id_t timer_id)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+
+    switch (timer_id.timer) {
+        case TIMER_A:
+            module->IMR |= TIMER_IMR_CAEIM;
+            break;
+        case TIMER_B:
+            module->IMR |= TIMER_IMR_CBEIM;
+            break;
+        default:
+            break;
+    }
+}
+
+static uint32_t count_val_to_time_us(uint32_t count_val)
 {
     return (uint64_t)count_val * US_PER_SEC / SystemCoreClock;
 }

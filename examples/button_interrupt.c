@@ -49,7 +49,7 @@ int main(void)
     timer_config_t debounce_timer_config = {
         .mode = TIMER_MODE_PERIODIC,
         .count_dir = TIMER_COUNT_DIR_UP,
-        .count_period_us = UINT32_MAX,
+        .count_period = UINT32_MAX,
         .use_interrupt = false
     };
 

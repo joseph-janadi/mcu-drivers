@@ -39,9 +39,8 @@ timer_status_t timer_init(timer_id_t timer_id, timer_config_t config)
     // Configure the timer based on its mode
     timer_hal_config_mode(timer_id, config);
 
-    if (config.use_interrupt) {
-        timer_hal_interrupt_enable(timer_id);
-    }
+    // Configure interrupts
+    timer_hal_config_interrupt(timer_id, config);
 
     return TIMER_OK;
 }
@@ -100,7 +99,7 @@ static timer_status_t validate(timer_id_t timer_id, timer_config_t config)
         return TIMER_ERR_CONFLICT;
     }
     // Count val and timer must be compatible
-    if (!timer_hal_count_period_us_fits(timer_id.timer, config.count_period_us)) {
+    if (!timer_hal_count_period_fits(timer_id.timer, config.count_period)) {
         return TIMER_ERR_CONFLICT;
     }
 

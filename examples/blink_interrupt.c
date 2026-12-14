@@ -38,8 +38,12 @@ int main(void)
     timer_config_t led_timer_config = {
         .mode = TIMER_MODE_PERIODIC,
         .count_dir = TIMER_COUNT_DIR_DOWN,
-        .count_period_us = US_PER_SEC,
-        .use_interrupt = true
+        .count_period = US_PER_SEC,
+        .use_interrupt = true,
+        .interrupt_config = {
+            .use_timeout_interrupt = true,
+            .use_match_interrupt = false
+        }
     };
     timer_status_t timer_status = timer_init(led_timer, led_timer_config);
     if (timer_status != TIMER_OK) {

@@ -34,13 +34,32 @@ typedef enum {
     TIMER_COUNT_DIR_DOWN
 } timer_count_dir_t;
 
-typedef uint32_t timer_count_period_us_t;
+/**
+ * Value is in microseconds when in one-shot/periodic mode,
+ * seconds when in RTC mode.
+ */
+typedef uint32_t timer_count_period_t;
+
+typedef uint32_t timer_match_period_t;
+
+/**
+ * Value is in microseconds when in one-shot/periodic mode,
+ * seconds when in RTC mode.
+ */
+typedef uint32_t timer_match_val_t;
+
+typedef struct {
+    bool use_timeout_interrupt;
+    bool use_match_interrupt;
+} timer_interrupt_config_t;
 
 typedef struct {
     timer_mode_t mode;
     timer_count_dir_t count_dir;
-    timer_count_period_us_t count_period_us;
+    timer_count_period_t count_period;
+    timer_match_period_t match_period;
     bool use_interrupt;
+    timer_interrupt_config_t interrupt_config;
 } timer_config_t;
 
 typedef void (*timer_cb_t)(void *ctx);
