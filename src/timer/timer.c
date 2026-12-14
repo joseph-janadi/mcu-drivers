@@ -90,6 +90,15 @@ static timer_status_t validate(timer_id_t timer_id, timer_config_t config)
             TIMER_COUNT_DIR_DOWN) {
         return TIMER_ERR_COUNT_DIR;
     }
+    // RTC must use concatenated timers
+    if (config.mode == TIMER_MODE_RTC && timer_id.timer != TIMER_CONCATENATED) {
+        return TIMER_ERR_CONFLICT;
+    }
+    // Edge count, edge time, and PWM must use individual timers
+    if (config.mode == TIMER_MODE_EDGE_COUNT || config.mode == TIMER_MODE_EDGE_TIME
+            || config.mode == TIMER_MODE_PWM) {
+        return TIMER_ERR_CONFLICT;
+    }
     // RTC must use count dir up
     if (config.mode == TIMER_MODE_RTC && config.count_dir != TIMER_COUNT_DIR_UP) {
         return TIMER_ERR_CONFLICT;
@@ -98,7 +107,7 @@ static timer_status_t validate(timer_id_t timer_id, timer_config_t config)
     if (config.mode == TIMER_MODE_PWM && config.count_dir != TIMER_COUNT_DIR_DOWN) {
         return TIMER_ERR_CONFLICT;
     }
-    // Count val and timer must be compatible
+    // Count period and timer must be compatible
     if (!timer_hal_count_period_fits(timer_id.timer, config.count_period)) {
         return TIMER_ERR_CONFLICT;
     }
