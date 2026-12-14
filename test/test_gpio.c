@@ -28,11 +28,11 @@ void test_gpio_init_digital_out_returns_ok(void)
 
     gpio_hal_port_is_valid_ExpectAndReturn(pin.port, true);
     gpio_hal_idx_is_valid_ExpectAndReturn(pin.idx, true);
-    gpio_hal_clock_enable_Expect(pin.port);
+    gpio_hal_port_enable_Expect(pin.port);
     for (int i = 0; i < 10; i++) {
-        gpio_hal_clock_is_ready_ExpectAndReturn(pin.port, false);
+        gpio_hal_port_is_ready_ExpectAndReturn(pin.port, false);
     }
-    gpio_hal_clock_is_ready_ExpectAndReturn(pin.port, true);
+    gpio_hal_port_is_ready_ExpectAndReturn(pin.port, true);
     gpio_hal_set_dir_Expect(pin, config.dir);
     gpio_hal_config_alt_func_Expect(pin, config.use_alt_func, config.alt_func);
     gpio_hal_set_drive_Expect(pin, config.drive);
@@ -63,11 +63,11 @@ void test_gpio_init_analog_in_returns_ok(void)
 
     gpio_hal_port_is_valid_ExpectAndReturn(pin.port, true);
     gpio_hal_idx_is_valid_ExpectAndReturn(pin.idx, true);
-    gpio_hal_clock_enable_Expect(pin.port);
+    gpio_hal_port_enable_Expect(pin.port);
     for (int i = 0; i < 10; i++) {
-        gpio_hal_clock_is_ready_ExpectAndReturn(pin.port, false);
+        gpio_hal_port_is_ready_ExpectAndReturn(pin.port, false);
     }
-    gpio_hal_clock_is_ready_ExpectAndReturn(pin.port, true);
+    gpio_hal_port_is_ready_ExpectAndReturn(pin.port, true);
     gpio_hal_set_dir_Expect(pin, config.dir);
     gpio_hal_config_alt_func_Expect(pin, config.use_alt_func, config.alt_func);
     gpio_hal_set_drive_Expect(pin, config.drive);
