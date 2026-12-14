@@ -1,3 +1,7 @@
+/** @file timer.h
+ *  @brief A timer driver for ARM Cortex-M MCUs.
+ */
+
 #ifndef __TIMER_H__
 #define __TIMER_H__
 

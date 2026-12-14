@@ -9,9 +9,9 @@
 
 bool timer_hal_module_is_valid(timer_module_t module);
 
-bool timer_hal_timer_is_valid(timer_t timer);
+bool timer_hal_timer_is_valid(timer_select_t timer);
 
-bool timer_hal_count_period_fits(timer_t timer,
+bool timer_hal_count_period_fits(timer_select_t timer,
         timer_count_period_t count_period);
 
 void timer_hal_module_enable(timer_module_t module);

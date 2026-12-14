@@ -13,11 +13,11 @@ typedef enum {
     TIMER_A,
     TIMER_B,
     TIMER_CONCATENATED
-} timer_t;
+} timer_select_t;
 
 typedef struct {
     timer_module_t module;
-    timer_t timer;
+    timer_select_t timer;
 } timer_id_t;
 
 typedef enum {
