@@ -9,7 +9,7 @@
 /*** DEFINES ***/
 #define NUM_MODULES     8
 #define NUM_TIMERS      3
-#define MAX_22_BIT_VAL  0x3FFFFFUL
+#define MAX_24_BIT_VAL  0xFFFFFFUL
 #define MAX_16_BIT_VAL  0xFFFFUL
 #define US_PER_SEC      1000000UL
 
@@ -68,7 +68,7 @@ bool timer_hal_count_period_fits(timer_select_t timer,
 {
     uint32_t count_val = count_period_to_count_val(count_period);
 
-    if (count_val > MAX_22_BIT_VAL && timer != TIMER_CONCATENATED) {
+    if (count_val > MAX_24_BIT_VAL && timer != TIMER_CONCATENATED) {
         return false;
     }
 
@@ -201,7 +201,7 @@ uint32_t timer_hal_get_time_val_us(timer_id_t timer_id)
 /*** PRIVATE FUNCTIONS ***/
 static uint32_t count_period_to_count_val(timer_count_period_t time_us)
 {
-    return (uint64_t)time_us * SystemCoreClock / US_PER_SEC;
+    return (uint64_t)time_us * SystemCoreClock / US_PER_SEC - 1;
 }
 
 static void config_timer_a(timer_id_t timer_id, timer_config_t config)
@@ -233,7 +233,23 @@ static void config_timer_a(timer_id_t timer_id, timer_config_t config)
     module->TAMR = reg;
 
     // Load count value
-    module->TAILR = count_period_to_count_val(config.count_period);
+    uint32_t count_val = count_period_to_count_val(config.count_period);
+    if (timer_id.timer == TIMER_CONCATENATED) {
+        module->TAILR = count_val;
+    }
+    else {
+        if (config.count_dir == TIMER_COUNT_DIR_DOWN) {
+            // True prescaler
+            uint32_t prescale = count_val >> 16;
+            module->TAPR = prescale & TIMER_TAPR_TAPSR_M;
+            module->TAILR = (count_val / (prescale + 1)) - 1;
+        }
+        else {
+            // Linear extension
+            module->TAPR = count_val >> 16;
+            module->TAILR = count_val & 0xFFFF;
+        }
+    }
 }
 
 static void config_timer_b(timer_id_t timer_id, timer_config_t config)
@@ -265,7 +281,23 @@ static void config_timer_b(timer_id_t timer_id, timer_config_t config)
     module->TBMR = reg;
 
     // Load count value
-    module->TBILR = count_period_to_count_val(config.count_period);
+    uint32_t count_val = count_period_to_count_val(config.count_period);
+    if (timer_id.timer == TIMER_CONCATENATED) {
+        module->TBILR = count_val;
+    }
+    else {
+        if (config.count_dir == TIMER_COUNT_DIR_DOWN) {
+            // True prescaler
+            uint32_t prescale = count_val >> 16;
+            module->TBPR = prescale & TIMER_TBPR_TBPSR_M;
+            module->TBILR = (count_val / (prescale + 1)) - 1;
+        }
+        else {
+            // Linear extension
+            module->TBPR = count_val >> 16;
+            module->TBILR = count_val & 0xFFFF;
+        }
+    }
 }
 
 static void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config)
