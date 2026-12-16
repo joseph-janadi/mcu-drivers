@@ -43,12 +43,16 @@ static timer_cb_t timer0a_cb;
 static void *timer0a_ctx;
 
 /*** PRIVATE PROTOTYPES ***/
-static void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config);
-static void config_mode_rtc(timer_id_t timer_id, timer_config_t config);
+static void config_one_shot_per(timer_id_t timer_id, timer_config_t config);
+static void config_rtc(timer_id_t timer_id, timer_config_t config);
+static void config_edge_count(timer_id_t timer_id, timer_config_t config);
+static void config_edge_time(timer_id_t timer_id, timer_config_t config);
+static void config_pwm(timer_id_t timer_id, timer_config_t timer_config);
 static void config_interrupt_one_shot_per(timer_id_t timer_id,
         timer_interrupt_config_t interrupt_config);
 static void config_interrupt_edge_count(timer_id_t timer_id);
 static void config_interrupt_edge_time(timer_id_t timer_id);
+static void config_interrupt_pwm(timer_id_t timer_id);
 static uint32_t count_period_to_count_val(timer_count_period_t time_us);
 static uint32_t count_val_to_time_us(uint32_t count_val);
 
@@ -127,16 +131,19 @@ void timer_hal_config_mode(timer_id_t timer_id, timer_config_t config)
     switch (config.mode) {
         case TIMER_MODE_ONE_SHOT:
         case TIMER_MODE_PERIODIC:
-            config_mode_one_shot_per(timer_id, config);
+            config_one_shot_per(timer_id, config);
             break;
         case TIMER_MODE_RTC:
-            config_mode_rtc(timer_id, config);
+            config_rtc(timer_id, config);
             break;
         case TIMER_MODE_EDGE_COUNT:
+            config_edge_count(timer_id, config);
             break;
         case TIMER_MODE_EDGE_TIME:
+            config_edge_time(timer_id, config);
             break;
         case TIMER_MODE_PWM:
+            config_pwm(timer_id, config);
             break;
         default:
             break;
@@ -163,6 +170,7 @@ void timer_hal_config_interrupt(timer_id_t timer_id, timer_config_t config)
                 config_interrupt_edge_time(timer_id);
                 break;
             case TIMER_MODE_PWM:
+                config_interrupt_pwm(timer_id);
                 break;
             default:
                 break;
@@ -300,7 +308,7 @@ static void config_timer_b(timer_id_t timer_id, timer_config_t config)
     }
 }
 
-static void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config)
+static void config_one_shot_per(timer_id_t timer_id, timer_config_t config)
 {
     TIMER0_Type *module = module_map[timer_id.module];
 
@@ -322,7 +330,7 @@ static void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config)
     }
 }
 
-static void config_mode_rtc(timer_id_t timer_id, timer_config_t config)
+static void config_rtc(timer_id_t timer_id, timer_config_t config)
 {
     TIMER0_Type *module = module_map[timer_id.module];
 
@@ -334,6 +342,127 @@ static void config_mode_rtc(timer_id_t timer_id, timer_config_t config)
 
     // Load match value
     module->TAMATCHR = config.match_period;
+}
+
+static void config_edge_count(timer_id_t timer_id, timer_config_t config)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+
+    // 16-bit timer
+    module->CFG = TIMER_CFG_16_BIT;
+    
+    // Capture mode, edge count mode
+    module->TAMR |= TIMER_TAMR_TAMR_CAP;
+    module->TAMR &= ~TIMER_TAMR_TACMR;
+
+    // Event mode
+    switch (config.event_mode) {
+        case TIMER_EVENT_MODE_NEGATIVE_EDGE:
+            module->CTL |= TIMER_CTL_TAEVENT_NEG;
+            break;
+        case TIMER_EVENT_MODE_POSITIVE_EDGE:
+            module->CTL |= TIMER_CTL_TAEVENT_POS;
+            break;
+        case TIMER_EVENT_MODE_BOTH_EDGES:
+            module->CTL |= TIMER_CTL_TAEVENT_BOTH;
+            break;
+        default:
+            break;
+    }
+
+    // Load count and match registers
+    uint32_t match_val = count_period_to_count_val(config.match_period);
+    if (config.count_dir == TIMER_COUNT_DIR_UP) {
+        module->TAPMR = match_val >> 16;
+        module->TAMATCHR = match_val & 0xFFFF;
+        // Must be greater than the above register values
+        module->TAPR = UINT8_MAX;
+        module->TAILR = UINT16_MAX;
+    }
+    else {
+        uint32_t count_val = count_period_to_count_val(config.count_period);
+        module->TAPR = count_val >> 16;
+        module->TAILR = count_val & 0xFFFF;
+        module->TAPMR = match_val >> 16;
+        module->TAMATCHR = match_val & 0xFFFF;
+    }
+}
+
+static void config_edge_time(timer_id_t timer_id, timer_config_t config)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+
+    // 16-bit timer
+    module->CFG = TIMER_CFG_16_BIT;
+    
+    // Capture mode, edge time mode
+    module->TAMR |= TIMER_TAMR_TAMR_CAP;
+    module->TAMR |= TIMER_TAMR_TACMR;
+
+    // Event mode
+    switch (config.event_mode) {
+        case TIMER_EVENT_MODE_NEGATIVE_EDGE:
+            module->CTL |= TIMER_CTL_TAEVENT_NEG;
+            break;
+        case TIMER_EVENT_MODE_POSITIVE_EDGE:
+            module->CTL |= TIMER_CTL_TAEVENT_POS;
+            break;
+        case TIMER_EVENT_MODE_BOTH_EDGES:
+            module->CTL |= TIMER_CTL_TAEVENT_BOTH;
+            break;
+        default:
+            break;
+    }
+
+    // Load count and prescale register
+    uint32_t count_val = count_period_to_count_val(config.count_period);
+    module->TAPR = count_val >> 16;
+    module->TAILR = count_val & 0xFFFF;
+}
+
+static void config_pwm(timer_id_t timer_id, timer_config_t config)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+
+    // 16-bit timer
+    module->CFG = TIMER_CFG_16_BIT;
+    
+    // Capture mode, edge time mode
+    uint32_t reg = module->TAMR;
+    reg &= ~(TIMER_TAMR_TAMR_M | TIMER_TAMR_TACMR | TIMER_TAMR_TAAMS);
+    reg |= TIMER_TAMR_TAMR_PERIOD;
+    reg |= TIMER_TAMR_TAAMS;
+    module->TAMR = reg;
+
+    // Capture event
+    switch (config.event_mode) {
+        case TIMER_EVENT_MODE_NEGATIVE_EDGE:
+            module->CTL |= TIMER_CTL_TAEVENT_NEG;
+            break;
+        case TIMER_EVENT_MODE_POSITIVE_EDGE:
+            module->CTL |= TIMER_CTL_TAEVENT_POS;
+            break;
+        case TIMER_EVENT_MODE_BOTH_EDGES:
+            module->CTL |= TIMER_CTL_TAEVENT_BOTH;
+            break;
+        default:
+            break;
+    }
+
+    if (config.invert_pwm) {
+        module->CTL |= TIMER_CTL_TAPWML;
+    }
+    else {
+        module->CTL &= ~TIMER_CTL_TAPWML;
+    }
+
+    // Load count and match registers
+    uint32_t count_val = count_period_to_count_val(config.count_period);
+    module->TAPR = count_val >> 16;
+    module->TAILR = count_val & 0xFFFF;
+    uint32_t match_val = count_val * (100 - config.duty_cycle) / 100;
+    module->TAPMR = match_val >> 16;
+    module->TAMATCHR = match_val & 0xFFFF;
 }
 
 static void config_interrupt_one_shot_per(timer_id_t timer_id,
@@ -395,6 +524,22 @@ static void config_interrupt_edge_time(timer_id_t timer_id)
             break;
         case TIMER_B:
             module->IMR |= TIMER_IMR_CBEIM;
+            break;
+        default:
+            break;
+    }
+}
+
+static void config_interrupt_pwm(timer_id_t timer_id)
+{
+    TIMER0_Type *module = module_map[timer_id.module];
+
+    switch (timer_id.timer) {
+        case TIMER_A:
+            module->TAMR |= TIMER_TAMR_TAPWMIE;
+            break;
+        case TIMER_B:
+            module->TBMR |= TIMER_TBMR_TBPWMIE;
             break;
         default:
             break;

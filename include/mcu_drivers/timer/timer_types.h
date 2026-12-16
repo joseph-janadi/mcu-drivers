@@ -40,13 +40,19 @@ typedef enum {
  */
 typedef uint32_t timer_count_period_t;
 
-typedef uint32_t timer_match_period_t;
-
 /**
  * Value is in microseconds when in one-shot/periodic mode,
  * seconds when in RTC mode.
  */
 typedef uint32_t timer_match_val_t;
+
+typedef enum {
+    TIMER_EVENT_MODE_NEGATIVE_EDGE,
+    TIMER_EVENT_MODE_POSITIVE_EDGE,
+    TIMER_EVENT_MODE_BOTH_EDGES
+} timer_event_mode_t;
+
+typedef uint32_t timer_duty_cycle_t;
 
 typedef struct {
     bool use_timeout_interrupt;
@@ -57,7 +63,10 @@ typedef struct {
     timer_mode_t mode;
     timer_count_dir_t count_dir;
     timer_count_period_t count_period;
-    timer_match_period_t match_period;
+    timer_count_period_t match_period;
+    timer_event_mode_t event_mode;
+    timer_duty_cycle_t duty_cycle;
+    bool invert_pwm;
     bool use_interrupt;
     timer_interrupt_config_t interrupt_config;
 } timer_config_t;

@@ -9,3 +9,6 @@ target_link_libraries(button_poll PRIVATE mcu_drivers)
 
 add_executable(button_interrupt button_interrupt.c)
 target_link_libraries(button_interrupt PRIVATE mcu_drivers)
+
+add_executable(pwm pwm.c)
+target_link_libraries(pwm PRIVATE mcu_drivers)

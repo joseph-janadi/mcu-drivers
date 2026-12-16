@@ -95,8 +95,8 @@ static timer_status_t validate(timer_id_t timer_id, timer_config_t config)
         return TIMER_ERR_CONFLICT;
     }
     // Edge count, edge time, and PWM must use individual timers
-    if (config.mode == TIMER_MODE_EDGE_COUNT || config.mode == TIMER_MODE_EDGE_TIME
-            || config.mode == TIMER_MODE_PWM) {
+    if ((config.mode == TIMER_MODE_EDGE_COUNT || config.mode == TIMER_MODE_EDGE_TIME
+            || config.mode == TIMER_MODE_PWM) && timer_id.timer == TIMER_CONCATENATED) {
         return TIMER_ERR_CONFLICT;
     }
     // RTC must use count dir up
