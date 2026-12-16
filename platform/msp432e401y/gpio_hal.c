@@ -15,11 +15,11 @@
 #define PCTL_FIELD_WIDTH    4
 
 /*** PRIVATE DATA ***/
-/* Maps gpio_port_t to GPIO_Type and system control mask */
+/* Maps gpio_port_t to GPIO_Type, system control mask, and IRQ */
 static const struct {
     GPIO_Type *port;
     uint32_t mask;
-    IRQn_Type irq;
+    IRQn_Type irqn;
 } port_map[] = {
     [GPIO_PORTA] = {GPIOA, SYSCTL_RCGCGPIO_R0, GPIOA_IRQn},
     [GPIO_PORTB] = {GPIOB, SYSCTL_RCGCGPIO_R1, GPIOB_IRQn},
@@ -38,8 +38,27 @@ static const struct {
     [GPIO_PORTQ] = {GPIOQ, SYSCTL_RCGCGPIO_R14, GPIOQ0_IRQn},
 };
 
-static gpio_cb_t gpioj0_cb;
-static void *gpioj0_ctx;
+/* Maps a GPIO port and pin to its callback function and context */
+static struct {
+    gpio_cb_t cb;
+    void *ctx;
+} callback_map[][NUM_PIN_IDXS] = {
+    [GPIO_PORTA] = { {0} },
+    [GPIO_PORTB] = { {0} },
+    [GPIO_PORTC] = { {0} },
+    [GPIO_PORTD] = { {0} },
+    [GPIO_PORTE] = { {0} },
+    [GPIO_PORTF] = { {0} },
+    [GPIO_PORTG] = { {0} },
+    [GPIO_PORTH] = { {0} },
+    [GPIO_PORTJ] = { {0} },
+    [GPIO_PORTK] = { {0} },
+    [GPIO_PORTL] = { {0} },
+    [GPIO_PORTM] = { {0} },
+    [GPIO_PORTN] = { {0} },
+    [GPIO_PORTP] = { {0} },
+    [GPIO_PORTQ] = { {0} },
+};
 
 /*** PRIVATE PROTOTYPES ***/
 static uint32_t data_mask_addr(gpio_pin_t pin);
@@ -265,17 +284,21 @@ void gpio_hal_config_interrupt(gpio_pin_t pin, bool use_interrupt,
         pin_port->ICR = pin_mask;
         pin_port->IM |= pin_mask;
 
-        NVIC_EnableIRQ(port_map[pin.port].irq);
+        uint32_t irqn = port_map[pin.port].irqn;
+        if (pin.port == GPIO_PORTP || pin.port == GPIO_PORTQ) {
+            irqn += pin.idx; // Port P and Q IRQ numbers are consecutive
+        }
+        NVIC_EnableIRQ(irqn);
     }
     else {
         pin_port->IM &= ~pin_mask;
     }
 }
 
-void gpio_hal_set_callback(gpio_cb_t gpio_cb, void *ctx)
+void gpio_hal_set_callback(gpio_pin_t pin, gpio_cb_t cb, void *ctx)
 {
-    gpioj0_cb = gpio_cb;
-    gpioj0_ctx = ctx;
+    callback_map[pin.port][pin.idx].cb = cb;
+    callback_map[pin.port][pin.idx].ctx = ctx;
 }
 
 gpio_value_t gpio_hal_read(gpio_pin_t pin)
@@ -315,12 +338,179 @@ static uint32_t data_mask_addr(gpio_pin_t pin)
 }
 
 /*** INTERRUPT HANDLERS ***/
-void GPIOJ_IRQHandler(void)
+static void irq_helper(GPIO_Type *port, gpio_port_t port_idx)
 {
-    if (GPIOJ->RIS & BIT0) {
-        GPIOJ->ICR = BIT0;
-        if (gpioj0_cb) {
-            gpioj0_cb(gpioj0_ctx);
+    for (int pin = 0; pin < NUM_PIN_IDXS; pin++) {
+        uint32_t pin_mask = 1U << pin;
+        if (port->MIS & pin_mask) {
+            port->ICR = pin_mask;
+
+            gpio_cb_t cb = callback_map[port_idx][pin].cb;
+            void *ctx = callback_map[port_idx][pin].ctx;
+
+            if (cb) {
+                cb(ctx);
+            }
         }
     }
+}
+
+static void irq_helper_pq(GPIO_Type *port, gpio_port_t port_idx, uint8_t pin)
+{
+    uint32_t pin_mask = 1U << pin;
+    if (port->MIS & pin_mask) {
+        port->ICR = pin_mask;
+
+        gpio_cb_t cb = callback_map[port_idx][pin].cb;
+        void *ctx = callback_map[port_idx][pin].ctx;
+
+        if (cb) {
+            cb(ctx);
+        }
+    }
+}
+
+void GPIOA_IRQHandler(void)
+{
+    irq_helper(GPIOA, GPIO_PORTA);
+}
+
+void GPIOB_IRQHandler(void)
+{
+    irq_helper(GPIOB, GPIO_PORTB);
+}
+
+void GPIOC_IRQHandler(void)
+{
+    irq_helper(GPIOC, GPIO_PORTC);
+}
+
+void GPIOD_IRQHandler(void)
+{
+    irq_helper(GPIOD, GPIO_PORTD);
+}
+
+void GPIOE_IRQHandler(void)
+{
+    irq_helper(GPIOE, GPIO_PORTE);
+}
+
+void GPIOF_IRQHandler(void)
+{
+    irq_helper(GPIOF, GPIO_PORTF);
+}
+
+void GPIOG_IRQHandler(void)
+{
+    irq_helper(GPIOG, GPIO_PORTG);
+}
+
+void GPIOH_IRQHandler(void)
+{
+    irq_helper(GPIOH, GPIO_PORTH);
+}
+
+void GPIOJ_IRQHandler(void)
+{
+    irq_helper(GPIOJ, GPIO_PORTJ);
+}
+
+void GPIOK_IRQHandler(void)
+{
+    irq_helper(GPIOK, GPIO_PORTK);
+}
+
+void GPIOL_IRQHandler(void)
+{
+    irq_helper(GPIOL, GPIO_PORTL);
+}
+
+void GPIOM_IRQHandler(void)
+{
+    irq_helper(GPIOM, GPIO_PORTM);
+}
+
+void GPION_IRQHandler(void)
+{
+    irq_helper(GPION, GPIO_PORTN);
+}
+
+void GPIOP0_IRQHandler(void)
+{
+    irq_helper_pq(GPIOP, GPIO_PORTP, 0);
+}
+
+void GPIOP1_IRQHandler(void)
+{
+    irq_helper_pq(GPIOP, GPIO_PORTP, 1);
+}
+
+void GPIOP2_IRQHandler(void)
+{
+    irq_helper_pq(GPIOP, GPIO_PORTP, 2);
+}
+
+void GPIOP3_IRQHandler(void)
+{
+    irq_helper_pq(GPIOP, GPIO_PORTP, 3);
+}
+
+void GPIOP4_IRQHandler(void)
+{
+    irq_helper_pq(GPIOP, GPIO_PORTP, 4);
+}
+
+void GPIOP5_IRQHandler(void)
+{
+    irq_helper_pq(GPIOP, GPIO_PORTP, 5);
+}
+
+void GPIOP6_IRQHandler(void)
+{
+    irq_helper_pq(GPIOP, GPIO_PORTP, 6);
+}
+
+void GPIOP7_IRQHandler(void)
+{
+    irq_helper_pq(GPIOP, GPIO_PORTP, 7);
+}
+
+void GPIOQ0_IRQHandler(void)
+{
+    irq_helper_pq(GPIOQ, GPIO_PORTQ, 0);
+}
+
+void GPIOQ1_IRQHandler(void)
+{
+    irq_helper_pq(GPIOQ, GPIO_PORTQ, 1);
+}
+
+void GPIOQ2_IRQHandler(void)
+{
+    irq_helper_pq(GPIOQ, GPIO_PORTQ, 2);
+}
+
+void GPIOQ3_IRQHandler(void)
+{
+    irq_helper_pq(GPIOQ, GPIO_PORTQ, 3);
+}
+
+void GPIOQ4_IRQHandler(void)
+{
+    irq_helper_pq(GPIOQ, GPIO_PORTQ, 4);
+}
+
+void GPIOQ5_IRQHandler(void)
+{
+    irq_helper_pq(GPIOQ, GPIO_PORTQ, 5);
+}
+
+void GPIOQ6_IRQHandler(void)
+{
+    irq_helper_pq(GPIOQ, GPIO_PORTQ, 6);
+}
+
+void GPIOQ7_IRQHandler(void)
+{
+    irq_helper_pq(GPIOQ, GPIO_PORTQ, 7);
 }

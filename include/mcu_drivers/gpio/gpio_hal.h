@@ -198,7 +198,14 @@ void gpio_hal_config_analog(gpio_pin_t pin);
 void gpio_hal_config_interrupt(gpio_pin_t pin, bool use_interrupt,
         gpio_interrupt_config_t interrupt_config);
 
-void gpio_hal_set_callback(gpio_cb_t gpio_cb, void *ctx);
+/**
+ * @brief Sets the interrupt callback for a pin.
+ *
+ * @param[in] pin Target GPIO pin.
+ * @param[in] cb The callback function.
+ * @param[in] ctx Pointer to the callback's argument.
+ */
+void gpio_hal_set_callback(gpio_pin_t pin, gpio_cb_t cb, void *ctx);
 
 /**
  * @brief Reads the logic level of a GPIO pin.

@@ -20,7 +20,16 @@
  */
 gpio_status_t gpio_init(gpio_pin_t pin, gpio_config_t config);
 
-void gpio_set_callback(gpio_cb_t gpio_cb, void *ctx);
+/**
+ * @brief Sets the interrupt callback for a pin.
+ *
+ * @pre gpio_init() has been called for @p pin.
+ *
+ * @param[in] pin Target GPIO pin.
+ * @param[in] cb The callback function.
+ * @param[in] ctx Pointer to the callback's argument.
+ */
+void gpio_set_callback(gpio_pin_t pin, gpio_cb_t cb, void *ctx);
 
 /**
  * @brief Reads the current logic level of a pin.

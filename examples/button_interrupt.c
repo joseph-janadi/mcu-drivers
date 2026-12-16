@@ -62,7 +62,7 @@ int main(void)
     if (gpio_status != GPIO_OK) {
         while (1) {}
     }
-    gpio_set_callback(button_callback, NULL);
+    gpio_set_callback(button_pin, button_callback, NULL);
     timer_status = timer_init(debounce_timer, debounce_timer_config);
     if (timer_status != TIMER_OK) {
         while (1) {}
