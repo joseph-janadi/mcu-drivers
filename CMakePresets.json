@@ -1,0 +1,38 @@
+{
+    "version": 10,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 31,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "msp",
+            "description": "Default build for MSP",
+            "generator": "Unix Makefiles",
+            "toolchainFile": "arm-gcc-toolchain.cmake",
+            "binaryDir": "${sourceDir}/build/msp",
+            "cacheVariables": {
+                "PLATFORM": "msp432e401y"
+            }
+        },
+        {
+            "name": "msp-debug",
+            "inherits": "msp",
+            "binaryDir": "${sourceDir}/build/msp-debug",
+            "cacheVariables": {
+                "CMAKE_C_FLAGS_INIT": "-g -O0"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "msp",
+            "configurePreset": "msp"
+        },
+        {
+            "name": "msp-debug",
+            "configurePreset": "msp-debug"
+        }
+    ]
+}
