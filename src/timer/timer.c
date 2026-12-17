@@ -111,6 +111,22 @@ static timer_status_t validate(timer_id_t timer_id, timer_config_t config)
     if (!timer_hal_count_period_fits(timer_id.timer, config.count_period)) {
         return TIMER_ERR_CONFLICT;
     }
+    // Edge mode event type
+    if (config.mode == TIMER_MODE_EDGE_COUNT || config.mode == TIMER_MODE_EDGE_TIME) {
+        if (config.event_type != TIMER_EVENT_TYPE_NEGATIVE_EDGE &&
+                config.event_type != TIMER_EVENT_TYPE_POSITIVE_EDGE &&
+                config.event_type != TIMER_EVENT_TYPE_BOTH_EDGES) {
+            return TIMER_ERR_EVENT_TYPE;
+        }
+    }
+    // PWM mode event type
+    if (config.mode == TIMER_MODE_PWM && config.use_interrupt) {
+        if (config.event_type != TIMER_EVENT_TYPE_NEGATIVE_EDGE &&
+                config.event_type != TIMER_EVENT_TYPE_POSITIVE_EDGE &&
+                config.event_type != TIMER_EVENT_TYPE_BOTH_EDGES) {
+            return TIMER_ERR_EVENT_TYPE;
+        }
+    }
 
     return TIMER_OK;
 }

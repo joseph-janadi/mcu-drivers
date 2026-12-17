@@ -47,10 +47,10 @@ typedef uint32_t timer_count_period_t;
 typedef uint32_t timer_match_val_t;
 
 typedef enum {
-    TIMER_EVENT_MODE_NEGATIVE_EDGE,
-    TIMER_EVENT_MODE_POSITIVE_EDGE,
-    TIMER_EVENT_MODE_BOTH_EDGES
-} timer_event_mode_t;
+    TIMER_EVENT_TYPE_NEGATIVE_EDGE,
+    TIMER_EVENT_TYPE_POSITIVE_EDGE,
+    TIMER_EVENT_TYPE_BOTH_EDGES
+} timer_event_type_t;
 
 typedef uint32_t timer_duty_cycle_t;
 
@@ -64,7 +64,7 @@ typedef struct {
     timer_count_dir_t count_dir;
     timer_count_period_t count_period;
     timer_count_period_t match_period;
-    timer_event_mode_t event_mode;
+    timer_event_type_t event_type;
     timer_duty_cycle_t duty_cycle;
     bool invert_pwm;
     bool use_interrupt;
@@ -81,6 +81,7 @@ typedef enum {
     TIMER_ERR_TIMER,
     TIMER_ERR_MODE,
     TIMER_ERR_COUNT_DIR,
+    TIMER_ERR_EVENT_TYPE,
     TIMER_ERR_CONFLICT,
 
     /* Runtime */

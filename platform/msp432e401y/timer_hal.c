@@ -356,14 +356,14 @@ static void config_edge_count(timer_id_t timer_id, timer_config_t config)
     module->TAMR &= ~TIMER_TAMR_TACMR;
 
     // Event mode
-    switch (config.event_mode) {
-        case TIMER_EVENT_MODE_NEGATIVE_EDGE:
+    switch (config.event_type) {
+        case TIMER_EVENT_TYPE_NEGATIVE_EDGE:
             module->CTL |= TIMER_CTL_TAEVENT_NEG;
             break;
-        case TIMER_EVENT_MODE_POSITIVE_EDGE:
+        case TIMER_EVENT_TYPE_POSITIVE_EDGE:
             module->CTL |= TIMER_CTL_TAEVENT_POS;
             break;
-        case TIMER_EVENT_MODE_BOTH_EDGES:
+        case TIMER_EVENT_TYPE_BOTH_EDGES:
             module->CTL |= TIMER_CTL_TAEVENT_BOTH;
             break;
         default:
@@ -400,14 +400,14 @@ static void config_edge_time(timer_id_t timer_id, timer_config_t config)
     module->TAMR |= TIMER_TAMR_TACMR;
 
     // Event mode
-    switch (config.event_mode) {
-        case TIMER_EVENT_MODE_NEGATIVE_EDGE:
+    switch (config.event_type) {
+        case TIMER_EVENT_TYPE_NEGATIVE_EDGE:
             module->CTL |= TIMER_CTL_TAEVENT_NEG;
             break;
-        case TIMER_EVENT_MODE_POSITIVE_EDGE:
+        case TIMER_EVENT_TYPE_POSITIVE_EDGE:
             module->CTL |= TIMER_CTL_TAEVENT_POS;
             break;
-        case TIMER_EVENT_MODE_BOTH_EDGES:
+        case TIMER_EVENT_TYPE_BOTH_EDGES:
             module->CTL |= TIMER_CTL_TAEVENT_BOTH;
             break;
         default:
@@ -435,14 +435,14 @@ static void config_pwm(timer_id_t timer_id, timer_config_t config)
     module->TAMR = reg;
 
     // Capture event
-    switch (config.event_mode) {
-        case TIMER_EVENT_MODE_NEGATIVE_EDGE:
+    switch (config.event_type) {
+        case TIMER_EVENT_TYPE_NEGATIVE_EDGE:
             module->CTL |= TIMER_CTL_TAEVENT_NEG;
             break;
-        case TIMER_EVENT_MODE_POSITIVE_EDGE:
+        case TIMER_EVENT_TYPE_POSITIVE_EDGE:
             module->CTL |= TIMER_CTL_TAEVENT_POS;
             break;
-        case TIMER_EVENT_MODE_BOTH_EDGES:
+        case TIMER_EVENT_TYPE_BOTH_EDGES:
             module->CTL |= TIMER_CTL_TAEVENT_BOTH;
             break;
         default:
