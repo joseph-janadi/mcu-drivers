@@ -85,18 +85,26 @@ static timer_status_t validate(timer_id_t timer_id, timer_config_t config)
             config.mode != TIMER_MODE_EDGE_TIME && config.mode != TIMER_MODE_PWM) {
         return TIMER_ERR_MODE;
     }
+    // Size
+    if (config.size != TIMER_SIZE_16 && config.size != TIMER_SIZE_32) {
+        return TIMER_ERR_SIZE;
+    }
+    // 32-bit size must use timer A
+    if (config.size == TIMER_SIZE_32 && timer_id.timer != TIMER_A) {
+        return TIMER_ERR_CONFLICT;
+    }
     // Count direction
     if (config.count_dir != TIMER_COUNT_DIR_UP && config.count_dir !=
             TIMER_COUNT_DIR_DOWN) {
         return TIMER_ERR_COUNT_DIR;
     }
     // RTC must use concatenated timers
-    if (config.mode == TIMER_MODE_RTC && timer_id.timer != TIMER_CONCATENATED) {
+    if (config.mode == TIMER_MODE_RTC && config.size != TIMER_SIZE_32) {
         return TIMER_ERR_CONFLICT;
     }
     // Edge count, edge time, and PWM must use individual timers
     if ((config.mode == TIMER_MODE_EDGE_COUNT || config.mode == TIMER_MODE_EDGE_TIME
-            || config.mode == TIMER_MODE_PWM) && timer_id.timer == TIMER_CONCATENATED) {
+            || config.mode == TIMER_MODE_PWM) && config.size != TIMER_SIZE_16) {
         return TIMER_ERR_CONFLICT;
     }
     // RTC must use count dir up
@@ -108,7 +116,7 @@ static timer_status_t validate(timer_id_t timer_id, timer_config_t config)
         return TIMER_ERR_CONFLICT;
     }
     // Count period and timer must be compatible
-    if (!timer_hal_count_period_fits(timer_id.timer, config.count_period)) {
+    if (!timer_hal_count_period_fits(config.size, config.count_period)) {
         return TIMER_ERR_CONFLICT;
     }
     // Edge mode event type

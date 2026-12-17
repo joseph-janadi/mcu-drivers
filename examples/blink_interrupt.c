@@ -34,9 +34,10 @@ int main(void)
     // Configure timer 0 to interrupt every second
     timer_id_t led_timer = {
         .module = 0,
-        .timer = TIMER_CONCATENATED};
+        .timer = TIMER_A};
     timer_config_t led_timer_config = {
         .mode = TIMER_MODE_PERIODIC,
+        .size = TIMER_SIZE_32,
         .count_dir = TIMER_COUNT_DIR_DOWN,
         .count_period = US_PER_SEC,
         .use_interrupt = true,

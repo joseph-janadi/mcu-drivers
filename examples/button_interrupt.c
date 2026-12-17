@@ -45,9 +45,10 @@ int main(void)
     // Confgire timer 0 for debounce
     timer_id_t debounce_timer = {
         .module = 0,
-        .timer = TIMER_CONCATENATED};
+        .timer = TIMER_A};
     timer_config_t debounce_timer_config = {
         .mode = TIMER_MODE_PERIODIC,
+        .size = TIMER_SIZE_32,
         .count_dir = TIMER_COUNT_DIR_UP,
         .count_period = UINT32_MAX,
         .use_interrupt = false

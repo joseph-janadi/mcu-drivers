@@ -11,14 +11,18 @@ typedef uint8_t timer_module_t;
 
 typedef enum {
     TIMER_A,
-    TIMER_B,
-    TIMER_CONCATENATED
+    TIMER_B
 } timer_select_t;
 
 typedef struct {
     timer_module_t module;
     timer_select_t timer;
 } timer_id_t;
+
+typedef enum {
+    TIMER_SIZE_16,
+    TIMER_SIZE_32,
+} timer_size_t;
 
 typedef enum {
     TIMER_MODE_ONE_SHOT,
@@ -61,6 +65,7 @@ typedef struct {
 
 typedef struct {
     timer_mode_t mode;
+    timer_size_t size;
     timer_count_dir_t count_dir;
     timer_count_period_t count_period;
     timer_count_period_t match_period;
@@ -80,6 +85,7 @@ typedef enum {
     TIMER_ERR_MODULE,
     TIMER_ERR_TIMER,
     TIMER_ERR_MODE,
+    TIMER_ERR_SIZE,
     TIMER_ERR_COUNT_DIR,
     TIMER_ERR_EVENT_TYPE,
     TIMER_ERR_CONFLICT,
