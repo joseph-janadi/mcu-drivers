@@ -45,9 +45,10 @@ timer_status_t timer_init(timer_id_t timer_id, timer_config_t config)
     return TIMER_OK;
 }
 
-void timer_set_callback(timer_cb_t timer_cb, void *ctx)
+void timer_set_callback(timer_id_t timer_id, timer_cb_type_t cb_type,
+        timer_cb_t cb, void *ctx)
 {
-    timer_hal_set_callback(timer_cb, ctx);
+    timer_hal_set_callback(timer_id,cb_type, cb, ctx);
 }
 
 void timer_start(timer_id_t timer_id)

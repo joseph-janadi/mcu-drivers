@@ -50,7 +50,7 @@ int main(void)
     if (timer_status != TIMER_OK) {
         while (1) {}
     }
-    timer_set_callback(timer0_cb, NULL);
+    timer_set_callback(led_timer, TIMER_CB_TYPE_DEFAULT, timer0_cb, NULL);
     timer_start(led_timer);
 
     while (1) {

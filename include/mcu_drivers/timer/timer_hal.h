@@ -24,7 +24,8 @@ void timer_hal_timer_disable(timer_id_t timer_id);
 
 void timer_hal_config_mode(timer_id_t timer_id, timer_config_t config);
 
-void timer_hal_set_callback(timer_cb_t timer_cb, void *ctx);
+void timer_hal_set_callback(timer_id_t timer_id, timer_cb_type_t cb_type,
+        timer_cb_t cb, void *ctx);
 
 void timer_hal_config_interrupt(timer_id_t timer_id, timer_config_t config);
 

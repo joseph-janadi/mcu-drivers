@@ -63,6 +63,11 @@ typedef struct {
     bool use_match_interrupt;
 } timer_interrupt_config_t;
 
+typedef enum {
+    TIMER_CB_TYPE_DEFAULT,
+    TIMER_CB_TYPE_MATCH
+} timer_cb_type_t;
+
 typedef struct {
     timer_mode_t mode;
     timer_size_t size;

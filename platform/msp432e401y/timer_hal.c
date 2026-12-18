@@ -235,19 +235,12 @@ typedef struct {
     uint32_t one_shot;
     uint32_t period;
     uint32_t psr_m;
-    uint32_t cap;
-    uint32_t cmr;
-    uint32_t event_m;
-    uint32_t event_neg;
-    uint32_t event_pos;
-    uint32_t event_both;
-    uint32_t ams;
-    uint32_t pwml;
-    uint32_t tntoim;
-    uint32_t tnmim;
-    uint32_t cnmim;
-    uint32_t cneim;
-    uint32_t pwmie;
+    uint32_t cap, cmr;
+    uint32_t event_m, event_neg, event_pos, event_both;
+    uint32_t ams, pwml, pwmie;
+    uint32_t tntoim, tnmie, tnmim, cnmim, cneim;
+    uint32_t tatomis, tatocint, cammis, camcint, caemis, caecint,
+             rtcmis, rtccint, tammis, tamcint;
 } reg_opts_t;
 static const reg_opts_t reg_opts[NUM_TIMERS] = {
     [TIMER_A] = {
@@ -265,17 +258,72 @@ static const reg_opts_t reg_opts[NUM_TIMERS] = {
         TIMER_CTL_TAEVENT_BOTH,
         TIMER_TAMR_TAAMS,
         TIMER_CTL_TAPWML,
+        TIMER_TAMR_TAPWMIE,
         TIMER_IMR_TATOIM,
+        TIMER_TAMR_TAMIE,
         TIMER_IMR_TAMIM,
         TIMER_IMR_CAMIM,
         TIMER_IMR_CAEIM,
-        TIMER_TAMR_TAPWMIE
+        TIMER_MIS_TATOMIS,
+        TIMER_ICR_TATOCINT,
+        TIMER_MIS_CAMMIS,
+        TIMER_ICR_CAMCINT,
+        TIMER_MIS_CAEMIS,
+        TIMER_ICR_CAECINT,
+        TIMER_MIS_RTCMIS,
+        TIMER_ICR_RTCCINT,
+        TIMER_MIS_TAMMIS,
+        TIMER_ICR_TAMCINT
     },
-    [TIMER_B] = {}
+    [TIMER_B] = {
+        TIMER_CTL_TBEN,
+        TIMER_TBMR_TBMR_M,
+        TIMER_TBMR_TBCDIR,
+        TIMER_TBMR_TBMR_1_SHOT,
+        TIMER_TBMR_TBMR_PERIOD,
+        TIMER_TBPR_TBPSR_M,
+        TIMER_TBMR_TBMR_CAP,
+        TIMER_TBMR_TBCMR,
+        TIMER_CTL_TBEVENT_M,
+        TIMER_CTL_TBEVENT_NEG,
+        TIMER_CTL_TBEVENT_POS,
+        TIMER_CTL_TBEVENT_BOTH,
+        TIMER_TBMR_TBAMS,
+        TIMER_CTL_TBPWML,
+        TIMER_TBMR_TBPWMIE,
+        TIMER_IMR_TBTOIM,
+        TIMER_TBMR_TBMIE,
+        TIMER_IMR_TBMIM,
+        TIMER_IMR_CBMIM,
+        TIMER_IMR_CBEIM,
+        TIMER_MIS_TBTOMIS,
+        TIMER_ICR_TBTOCINT,
+        TIMER_MIS_CBMMIS,
+        TIMER_ICR_CBMCINT,
+        TIMER_MIS_CBEMIS,
+        TIMER_ICR_CBECINT,
+        TIMER_MIS_RTCMIS,
+        TIMER_ICR_RTCCINT,
+        TIMER_MIS_TBMMIS,
+        TIMER_ICR_TBMCINT
+    }
 };
 
-static timer_cb_t timer0a_cb;
-static void *timer0a_ctx;
+static struct {
+    timer_cb_t cb;
+    void *ctx;
+    timer_cb_t cb_match;
+    void *ctx_match;
+} callback_map[NUM_MODULES][NUM_TIMERS] = {
+    [0] = { [TIMER_A] = {0}, [TIMER_B] = {0} },
+    [1] = { [TIMER_A] = {0}, [TIMER_B] = {0} },
+    [2] = { [TIMER_A] = {0}, [TIMER_B] = {0} },
+    [3] = { [TIMER_A] = {0}, [TIMER_B] = {0} },
+    [4] = { [TIMER_A] = {0}, [TIMER_B] = {0} },
+    [5] = { [TIMER_A] = {0}, [TIMER_B] = {0} },
+    [6] = { [TIMER_A] = {0}, [TIMER_B] = {0} },
+    [7] = { [TIMER_A] = {0}, [TIMER_B] = {0} },
+};
 
 /*** PRIVATE PROTOTYPES ***/
 static void config_mode_one_shot_per(timer_id_t timer_id, timer_config_t config);
@@ -389,10 +437,21 @@ void timer_hal_config_interrupt(timer_id_t timer_id, timer_config_t config)
     }
 }
 
-void timer_hal_set_callback(timer_cb_t timer_cb, void *ctx)
+void timer_hal_set_callback(timer_id_t timer_id, timer_cb_type_t cb_type,
+        timer_cb_t cb, void *ctx)
 {
-    timer0a_cb = timer_cb;
-    timer0a_ctx = ctx;
+    switch (cb_type) {
+        case TIMER_CB_TYPE_DEFAULT:
+            callback_map[timer_id.module][timer_id.timer].cb = cb;
+            callback_map[timer_id.module][timer_id.timer].ctx = ctx;
+            break;
+        case TIMER_CB_TYPE_MATCH:
+            callback_map[timer_id.module][timer_id.timer].cb_match = cb;
+            callback_map[timer_id.module][timer_id.timer].ctx_match = ctx;
+            break;
+        default:
+            break;
+    }
 }
 
 uint32_t timer_hal_get_time_val_us(timer_id_t timer_id)
@@ -649,6 +708,7 @@ static void config_interrupt_one_shot_per(timer_id_t timer_id,
         module->IMR |= opts.tntoim;
     }
     if (interrupt_config.use_match_interrupt) {
+        REG(timer_id, mr) = opts.tnmie;
         module->IMR |= opts.tnmim;
     }
 }
@@ -682,13 +742,148 @@ static uint32_t count_val_to_time_us(uint32_t count_val)
 }
 
 /*** INTERRUPT HANDLERS ***/
-void TIMER0A_IRQHandler(void)
+void irq_helper(timer_id_t timer_id)
 {
-    if (TIMER0->RIS & TIMER_RIS_TATORIS) {
-        TIMER0->ICR = TIMER_ICR_TATOCINT;
+    TIMER0_Type *module = module_map[timer_id.module];
+    timer_cb_t cb = callback_map[timer_id.module][timer_id.timer].cb;
+    void *ctx = callback_map[timer_id.module][timer_id.timer].ctx;
+    timer_cb_t cb_match = callback_map[timer_id.module][timer_id.timer].cb_match;
+    void *ctx_match = callback_map[timer_id.module][timer_id.timer].ctx_match;
+    reg_opts_t opts = reg_opts[timer_id.timer];
 
-        if (timer0a_cb) {
-            timer0a_cb(timer0a_ctx);
+    if (module->MIS & opts.tatomis) {
+        module->ICR = opts.tatocint;
+
+        if (cb) {
+            cb(ctx);
         }
     }
+
+    if (module->MIS & opts.cammis) {
+        module->ICR = opts.camcint;
+
+        if (cb) {
+            cb(ctx);
+        }
+    }
+
+    if (module->MIS & opts.caemis) {
+        module->ICR = opts.caecint;
+
+        if (cb) {
+            cb(ctx);
+        }
+    }
+
+    if (module->MIS & opts.rtcmis) {
+        module->ICR = opts.rtccint;
+
+        if (cb) {
+            cb(ctx);
+        }
+    }
+
+    if (module->MIS & opts.tammis) {
+        module->ICR = opts.tamcint;
+
+        if (cb_match) {
+            cb_match(ctx_match);
+        }
+    }
+}
+
+void TIMER0A_IRQHandler(void)
+{
+    timer_id_t timer_id = {0, TIMER_A};
+    irq_helper(timer_id);
+}
+
+void TIMER0B_IRQHandler(void)
+{
+    timer_id_t timer_id = {0, TIMER_B};
+    irq_helper(timer_id);
+}
+
+void TIMER1A_IRQHandler(void)
+{
+    timer_id_t timer_id = {1, TIMER_A};
+    irq_helper(timer_id);
+}
+
+void TIMER1B_IRQHandler(void)
+{
+    timer_id_t timer_id = {1, TIMER_B};
+    irq_helper(timer_id);
+}
+
+void TIMER2A_IRQHandler(void)
+{
+    timer_id_t timer_id = {2, TIMER_A};
+    irq_helper(timer_id);
+}
+
+void TIMER2B_IRQHandler(void)
+{
+    timer_id_t timer_id = {2, TIMER_B};
+    irq_helper(timer_id);
+}
+
+void TIMER3A_IRQHandler(void)
+{
+    timer_id_t timer_id = {3, TIMER_A};
+    irq_helper(timer_id);
+}
+
+void TIMER3B_IRQHandler(void)
+{
+    timer_id_t timer_id = {3, TIMER_B};
+    irq_helper(timer_id);
+}
+
+void TIMER4A_IRQHandler(void)
+{
+    timer_id_t timer_id = {4, TIMER_A};
+    irq_helper(timer_id);
+}
+
+void TIMER4B_IRQHandler(void)
+{
+    timer_id_t timer_id = {4, TIMER_B};
+    irq_helper(timer_id);
+}
+
+void TIMER5A_IRQHandler(void)
+{
+    timer_id_t timer_id = {5, TIMER_A};
+    irq_helper(timer_id);
+}
+
+void TIMER5B_IRQHandler(void)
+{
+    timer_id_t timer_id = {5, TIMER_B};
+    irq_helper(timer_id);
+}
+
+void TIMER6A_IRQHandler(void)
+{
+    timer_id_t timer_id = {6, TIMER_A};
+    irq_helper(timer_id);
+}
+
+void TIMER6B_IRQHandler(void)
+{
+    timer_id_t timer_id = {6, TIMER_B};
+    irq_helper(timer_id);
+}
+
+void TIMER7A_IRQHandler(void)
+{
+    timer_id_t timer_id = {7, TIMER_A};
+    irq_helper(timer_id);
+}
+
+void TIMER7B_IRQHandler(void)
+{
+    timer_id_t timer_id = {7, TIMER_B};
+    irq_helper(timer_id);
 }
