@@ -8,7 +8,7 @@
 
 /*** DEFINES ***/
 #define NUM_MODULES     8
-#define NUM_TIMERS      3
+#define NUM_TIMERS      2
 #define REG(id, reg)    (*(regs[(id).module][(id).timer].reg))
 #define MAX_24_BIT_VAL  0xFFFFFFUL
 #define MAX_16_BIT_VAL  0xFFFFUL
@@ -19,25 +19,42 @@ extern uint32_t SystemCoreClock;
 
 /*** PRIVATE DATA ***/
 static TIMER0_Type * const module_map[NUM_MODULES] = {
-    TIMER0,
-    TIMER1,
-    TIMER2,
-    TIMER3,
-    TIMER4,
-    TIMER5,
-    TIMER6,
-    TIMER7
+    TIMER0, TIMER1, TIMER2, TIMER3, TIMER4, TIMER5, TIMER6, TIMER7
 };
 
 static IRQn_Type const irq_map[NUM_MODULES][NUM_TIMERS] = {
-    {TIMER0A_IRQn, TIMER0B_IRQn, TIMER0A_IRQn},
-    {TIMER1A_IRQn, TIMER1B_IRQn, TIMER1A_IRQn},
-    {TIMER2A_IRQn, TIMER2B_IRQn, TIMER2A_IRQn},
-    {TIMER3A_IRQn, TIMER3B_IRQn, TIMER3A_IRQn},
-    {TIMER4A_IRQn, TIMER4B_IRQn, TIMER4A_IRQn},
-    {TIMER5A_IRQn, TIMER5B_IRQn, TIMER5A_IRQn},
-    {TIMER6A_IRQn, TIMER6B_IRQn, TIMER6A_IRQn},
-    {TIMER7A_IRQn, TIMER7B_IRQn, TIMER7A_IRQn}
+    [0] = {
+        [TIMER_A] = TIMER0A_IRQn,
+        [TIMER_B] = TIMER0B_IRQn
+    },
+    [1] = {
+        [TIMER_A] = TIMER1A_IRQn,
+        [TIMER_B] = TIMER1B_IRQn
+    },
+    [2] = {
+        [TIMER_A] = TIMER2A_IRQn,
+        [TIMER_B] = TIMER2B_IRQn
+    },
+    [3] = {
+        [TIMER_A] = TIMER3A_IRQn,
+        [TIMER_B] = TIMER3B_IRQn
+    },
+    [4] = {
+        [TIMER_A] = TIMER4A_IRQn,
+        [TIMER_B] = TIMER4B_IRQn
+    },
+    [5] = {
+        [TIMER_A] = TIMER5A_IRQn,
+        [TIMER_B] = TIMER5B_IRQn
+    },
+    [6] = {
+        [TIMER_A] = TIMER6A_IRQn,
+        [TIMER_B] = TIMER6B_IRQn
+    },
+    [7] = {
+        [TIMER_A] = TIMER7A_IRQn,
+        [TIMER_B] = TIMER7B_IRQn
+    },
 };
 
 static const struct {
@@ -226,8 +243,12 @@ typedef struct {
     uint32_t event_both;
     uint32_t ams;
     uint32_t pwml;
+    uint32_t tntoim;
+    uint32_t tnmim;
+    uint32_t cnmim;
+    uint32_t cneim;
+    uint32_t pwmie;
 } reg_opts_t;
-
 static const reg_opts_t reg_opts[NUM_TIMERS] = {
     [TIMER_A] = {
         TIMER_CTL_TAEN,
@@ -243,7 +264,12 @@ static const reg_opts_t reg_opts[NUM_TIMERS] = {
         TIMER_CTL_TAEVENT_POS,
         TIMER_CTL_TAEVENT_BOTH,
         TIMER_TAMR_TAAMS,
-        TIMER_CTL_TAPWML
+        TIMER_CTL_TAPWML,
+        TIMER_IMR_TATOIM,
+        TIMER_IMR_TAMIM,
+        TIMER_IMR_CAMIM,
+        TIMER_IMR_CAEIM,
+        TIMER_TAMR_TAPWMIE
     },
     [TIMER_B] = {}
 };
@@ -358,9 +384,9 @@ void timer_hal_config_interrupt(timer_id_t timer_id, timer_config_t config)
             default:
                 break;
         }
-    }
 
-    NVIC_EnableIRQ(irq_map[timer_id.module][timer_id.timer]);
+        NVIC_EnableIRQ(irq_map[timer_id.module][timer_id.timer]);
+    }
 }
 
 void timer_hal_set_callback(timer_cb_t timer_cb, void *ctx)
@@ -617,79 +643,37 @@ static void config_interrupt_one_shot_per(timer_id_t timer_id,
         timer_interrupt_config_t interrupt_config)
 {
     TIMER0_Type *module = module_map[timer_id.module];
+    reg_opts_t opts = reg_opts[timer_id.timer];
 
     if (interrupt_config.use_timeout_interrupt) {
-        switch (timer_id.timer) {
-            case TIMER_A:
-                module->IMR |= TIMER_IMR_TATOIM;
-                break;
-            case TIMER_B:
-                module->IMR |= TIMER_IMR_TBTOIM;
-                break;
-            default:
-                break;
-        }
+        module->IMR |= opts.tntoim;
     }
     if (interrupt_config.use_match_interrupt) {
-        switch (timer_id.timer) {
-            case TIMER_A:
-                module->IMR |= TIMER_IMR_TAMIM;
-                break;
-            case TIMER_B:
-                module->IMR |= TIMER_IMR_TBMIM;
-                break;
-            default:
-                break;
-        }
+        module->IMR |= opts.tnmim;
     }
 }
 
 static void config_interrupt_edge_count(timer_id_t timer_id)
 {
     TIMER0_Type *module = module_map[timer_id.module];
+    reg_opts_t opts = reg_opts[timer_id.timer];
 
-    switch (timer_id.timer) {
-        case TIMER_A:
-            module->IMR |= TIMER_IMR_CAMIM;
-            break;
-        case TIMER_B:
-            module->IMR |= TIMER_IMR_CBMIM;
-            break;
-        default:
-            break;
-    }
+    module->IMR |= opts.cnmim;
 }
 
 static void config_interrupt_edge_time(timer_id_t timer_id)
 {
     TIMER0_Type *module = module_map[timer_id.module];
+    reg_opts_t opts = reg_opts[timer_id.timer];
 
-    switch (timer_id.timer) {
-        case TIMER_A:
-            module->IMR |= TIMER_IMR_CAEIM;
-            break;
-        case TIMER_B:
-            module->IMR |= TIMER_IMR_CBEIM;
-            break;
-        default:
-            break;
-    }
+    module->IMR |= opts.cneim;
 }
 
 static void config_interrupt_pwm(timer_id_t timer_id)
 {
-    TIMER0_Type *module = module_map[timer_id.module];
+    reg_opts_t opts = reg_opts[timer_id.timer];
 
-    switch (timer_id.timer) {
-        case TIMER_A:
-            module->TAMR |= TIMER_TAMR_TAPWMIE;
-            break;
-        case TIMER_B:
-            module->TBMR |= TIMER_TBMR_TBPWMIE;
-            break;
-        default:
-            break;
-    }
+    REG(timer_id, mr) |= opts.pwmie;
 }
 
 static uint32_t count_val_to_time_us(uint32_t count_val)

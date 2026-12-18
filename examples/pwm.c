@@ -23,7 +23,7 @@ int main(void)
         .use_open_drain = false,
         .use_interrupt = false
     };
-    // Confgire timer 2A for PWM, 50% duty cycle
+    // Configure timer 2A for PWM, 50% duty cycle
     timer_id_t timer = { .module = 2, .timer = TIMER_A };
     timer_config_t timer_config = {
         .mode = TIMER_MODE_PWM,
