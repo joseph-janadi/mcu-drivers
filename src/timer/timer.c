@@ -74,6 +74,7 @@ static timer_status_t validate_timer_id(timer_id_t timer_id)
     return TIMER_OK;
 }
 
+/* Checks that timer and config options are valid and compatible */
 static timer_status_t validate(timer_id_t timer_id, timer_config_t config)
 {
     timer_status_t status = validate_timer_id(timer_id);
